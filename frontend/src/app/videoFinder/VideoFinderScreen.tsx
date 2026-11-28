@@ -663,7 +663,7 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
       type="button"
       onClick={() => goTab(key)}
       aria-current={tab === key ? 'page' : undefined}
-      className={`${btnBase} min-w-0 max-sm:px-1 max-sm:text-sm ${tab === key ? 'bg-[#285843] text-white' : 'bg-white text-[#1f3b2d]'}`}
+      className={`${btnBase} min-w-0 max-sm:px-1 max-sm:leading-tight ${tab === key ? 'bg-[#285843] text-white' : 'bg-white text-[#1f3b2d]'}`}
     >
       {label}
     </button>
@@ -707,6 +707,23 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
               <p className="mb-4 rounded-2xl border border-[#e5d7a8] bg-[#fff9e6] p-4 text-base leading-7">영상 검색은 아직 준비 중이에요. 보관함과 메모는 지금도 볼 수 있어요.</p>
             )}
             <form onSubmit={submitSearch} noValidate className="rounded-2xl border border-[#dce3d2] bg-white p-4 sm:p-5">
+              {useSearchAi && (
+                <div className="mb-3 rounded-lg bg-[#f7faed] p-3">
+                  <p id="vf-ai-search-help" className="text-base leading-7">검색 문장을 해석하고 관련 곡이나 작품을 찾기 위해 Google Gemini로 전송해요. {searchJevEnabled && '조건을 확인하기 위해 검색 문장, 선택한 관심 분야, 공개 영상 제목·설명을 TypeSafe Jev에도 보내요. '}개인정보는 입력하지 마세요. 검색하려면 아래 항목에 동의해 주세요. <a href={`${haruOrigin}/privacy#video-finder-search-ai`} className="font-semibold underline" target="_blank" rel="noopener noreferrer">정보 전송 안내 ↗</a></p>
+                  <label className="flex min-h-[44px] items-center gap-2">
+                    <input type="checkbox" checked={searchAiConsent} onChange={(event) => {
+                      setSearchAiConsentFor(event.target.checked ? (searchJevEnabled ? 'both' : 'gemini') : null);
+                      if (!event.target.checked) {
+                        sendToJev.current = false;
+                        setClarifyFilmBackground(false);
+                        pendingAiSearchKey.current = null;
+                        aiSearchLocation.current = null;
+                      }
+                    }} />
+                    {searchJevEnabled ? 'Gemini와 TypeSafe Jev로 보내는 데 동의해요' : 'Gemini로 검색 문장을 보내는 데 동의해요'}
+                  </label>
+                </div>
+              )}
               <label htmlFor="vf-query" className="block text-lg font-bold">무엇을 찾을까요?</label>
               <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                 <textarea
@@ -756,7 +773,6 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
                 </fieldset>
               )}
 
-
               {access.searchAiEnabled && (
                 <fieldset className="mt-5">
                   <legend className="sr-only">검색 방식</legend>
@@ -775,23 +791,6 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
                       </label>
                     ))}
                   </div>
-                  {useSearchAi && (
-                    <div className="mt-3 rounded-lg bg-[#f7faed] p-3">
-                      <p id="vf-ai-search-help" className="text-base leading-7">검색 문장을 해석하고 관련 곡이나 작품을 찾기 위해 Google Gemini로 전송해요. {searchJevEnabled && '조건을 확인하기 위해 검색 문장, 선택한 관심 분야, 공개 영상 제목·설명을 TypeSafe Jev에도 보내요. '}개인정보는 입력하지 마세요. <a href={`${haruOrigin}/privacy#video-finder-search-ai`} className="font-semibold underline" target="_blank" rel="noopener noreferrer">정보 전송 안내 ↗</a></p>
-                      <label className="flex min-h-[44px] items-center gap-2">
-                        <input type="checkbox" checked={searchAiConsent} onChange={(event) => {
-                          setSearchAiConsentFor(event.target.checked ? (searchJevEnabled ? 'both' : 'gemini') : null);
-                          if (!event.target.checked) {
-                            sendToJev.current = false;
-                            setClarifyFilmBackground(false);
-                            pendingAiSearchKey.current = null;
-                            aiSearchLocation.current = null;
-                          }
-                        }} />
-                        {searchJevEnabled ? 'Gemini와 TypeSafe Jev로 보내는 데 동의해요' : 'Gemini로 검색 문장을 보내는 데 동의해요'}
-                      </label>
-                    </div>
-                  )}
                 </fieldset>
               )}
               <fieldset className="mt-4 min-w-0">
