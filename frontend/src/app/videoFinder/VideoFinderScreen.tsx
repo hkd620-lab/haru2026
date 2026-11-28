@@ -344,7 +344,6 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
   const [formError, setFormError] = useState('');
   const [searchMode, setSearchMode] = useState<'plain' | 'ai'>('plain');
   const [searchAiConsentFor, setSearchAiConsentFor] = useState<'gemini' | 'both' | null>(null);
-  const [searchGuideVisible, setSearchGuideVisible] = useState(true);
   const [clarifyFilmBackground, setClarifyFilmBackground] = useState(false);
   const useSearchAi = access.searchAiEnabled && searchMode === 'ai';
   const searchJevEnabled = access.searchJevEnabled === true;
@@ -664,7 +663,7 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
       type="button"
       onClick={() => goTab(key)}
       aria-current={tab === key ? 'page' : undefined}
-      className={`${btnBase} flex-1 ${tab === key ? 'bg-[#285843] text-white' : 'bg-white text-[#1f3b2d]'}`}
+      className={`${btnBase} min-w-0 max-sm:px-1 max-sm:leading-tight ${tab === key ? 'bg-[#285843] text-white' : 'bg-white text-[#1f3b2d]'}`}
     >
       {label}
     </button>
@@ -687,38 +686,14 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
           )}
         </header>
 
-        <section className="mt-5 rounded-[28px] bg-[#e7efcb] px-5 py-7 sm:px-8">
+        <section className="mt-5 rounded-[28px] bg-[#e7efcb] px-5 py-4 sm:px-8">
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">내 영상 찾기</h1>
-          <p className="mt-3 text-lg leading-8">원하는 영상을 찾아 내 보관함에 모아요. 메모를 남겨 두고 며칠 뒤 다시 꺼내 볼 수 있어요.</p>
-          <p className="mt-2 text-base leading-7 text-[#3b4a3f]">운영자가 골라 둔 ‘재미 영상’과 달리, 이곳은 내가 직접 찾고 모으는 곳이에요. 보관한 영상과 메모는 나만 봐요.</p>
-          <section aria-labelledby="vf-feature-guide-heading" className="my-4 border-y border-[#c4d2a7] py-4">
-            <h2 id="vf-feature-guide-heading" className="text-lg font-bold">내 영상 찾기에서 이렇게 써보세요</h2>
-            <ul className="mt-2 list-disc space-y-2 pl-5 text-base leading-7 text-[#3b4a3f]">
-              <li><strong>자주 찾는 주제는 한 번에.</strong> ‘관심 분야 추가’에서 ‘텃밭 가꾸기’처럼 내 주제를 만들고, 다음에는 같은 브라우저에서 그 주제를 눌러 검색해요.</li>
-              <li><strong>저장한 영상은 내 메모로.</strong> 보관한 영상에 ‘봄에 따라 하기’ 같은 메모나 태그를 남겨요. 제목이 생각나지 않아도 내 보관함에서 그 말로 찾을 수 있어요.</li>
-              <li><strong>좋아요가 많은 영상만 골라 보기.</strong> ‘좋아요 TOP 10’으로 검색하면 후보 중 공개 좋아요가 많은 영상 최대 10개를 볼 수 있어요. AI 검색을 쓸 때는 이 옵션을 고른 뒤 ‘찾기’를 눌러요.</li>
-            </ul>
-          </section>
-          <p className="mt-2 text-base leading-7 text-[#3b4a3f]">영상 정보 출처: YouTube · 영상은 YouTube에서 재생돼요.</p>
-          <div className="mt-3"><YouTubeAttribution /></div>
+          <p className="mt-1 text-base leading-7">원하는 영상을 찾아 내 보관함에 모아요.</p>
         </section>
 
-        <section aria-labelledby="youtube-tips-heading" className="mt-5 rounded-2xl border border-[#dce3d2] bg-white p-5 sm:px-7">
-          <h2 id="youtube-tips-heading" className="text-xl font-bold">유튜브 사용 팁</h2>
-          <p className="mt-1 text-base leading-6 text-[#45564a]">기기에 맞는 그림 안내를 새 탭에서 열어 보세요.</p>
-          <div className="mt-2 flex flex-wrap gap-x-6">
-            <a href={youtubePhoneGuide} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-sm text-lg font-bold text-[#285843] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
-              휴대폰용 그림 보기
-            </a>
-            <a href={youtubeComputerGuide} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-sm text-lg font-bold text-[#285843] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
-              컴퓨터용 그림 보기
-            </a>
-          </div>
-        </section>
-
-        <nav aria-label="내 영상 찾기 메뉴" className="mt-5 flex flex-wrap gap-2 rounded-2xl border border-[#dce3d2] bg-[#f7faed] p-2">
+        <nav aria-label="내 영상 찾기 메뉴" className="mt-3 grid grid-cols-3 gap-1 rounded-2xl border border-[#dce3d2] bg-[#f7faed] p-1.5 sm:gap-2 sm:p-2">
           {tabButton('search', '영상 찾기')}
-          {tabButton('saved', <>내 보관함 <span className="sr-only">,</span>{savedStatus === 'ready' ? ` ${saved.length}개` : ''}</>)}
+          {tabButton('saved', <span>내 보관함{savedStatus === 'ready' ? ` ${saved.length}개` : ''}</span>)}
           {tabButton('history', '지난 검색')}
         </nav>
 
@@ -726,13 +701,99 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
         {actionError && <ErrorBox message={actionError} onRetry={() => setActionError('')} retryLabel="안내 닫기" />}
 
         {tab === 'search' && (
-          <section aria-labelledby="vf-search-heading" className="mt-6">
+          <section aria-labelledby="vf-search-heading" className="mt-3">
             <h2 id="vf-search-heading" ref={headingRef} tabIndex={-1} className="sr-only">영상 찾기</h2>
             {!searchEnabled && savedStatus === 'ready' && (
               <p className="mb-4 rounded-2xl border border-[#e5d7a8] bg-[#fff9e6] p-4 text-base leading-7">영상 검색은 아직 준비 중이에요. 보관함과 메모는 지금도 볼 수 있어요.</p>
             )}
             <form onSubmit={submitSearch} noValidate className="rounded-2xl border border-[#dce3d2] bg-white p-4 sm:p-5">
-              <fieldset className="min-w-0">
+              {useSearchAi && (
+                <div className="mb-3 rounded-lg bg-[#f7faed] p-3">
+                  <p id="vf-ai-search-help" className="text-base leading-7">검색 문장을 해석하고 관련 곡이나 작품을 찾기 위해 Google Gemini로 전송해요. {searchJevEnabled && '조건을 확인하기 위해 검색 문장, 선택한 관심 분야, 공개 영상 제목·설명을 TypeSafe Jev에도 보내요. '}개인정보는 입력하지 마세요. 검색하려면 아래 항목에 동의해 주세요. <a href={`${haruOrigin}/privacy#video-finder-search-ai`} className="font-semibold underline" target="_blank" rel="noopener noreferrer">정보 전송 안내 ↗</a></p>
+                  <label className="flex min-h-[44px] items-center gap-2">
+                    <input type="checkbox" checked={searchAiConsent} onChange={(event) => {
+                      setSearchAiConsentFor(event.target.checked ? (searchJevEnabled ? 'both' : 'gemini') : null);
+                      if (!event.target.checked) {
+                        sendToJev.current = false;
+                        setClarifyFilmBackground(false);
+                        pendingAiSearchKey.current = null;
+                        aiSearchLocation.current = null;
+                      }
+                    }} />
+                    {searchJevEnabled ? 'Gemini와 TypeSafe Jev로 보내는 데 동의해요' : 'Gemini로 검색 문장을 보내는 데 동의해요'}
+                  </label>
+                </div>
+              )}
+              <label htmlFor="vf-query" className="block text-lg font-bold">무엇을 찾을까요?</label>
+              <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                <textarea
+                  id="vf-query"
+                  rows={1}
+                  role="searchbox"
+                  enterKeyHint="search"
+                  value={draft.query}
+                  maxLength={MAX_SEARCH_QUERY_LENGTH}
+                  onChange={(event) => {
+                    const query = event.target.value;
+                    setClarifyFilmBackground(false);
+                    setDraft((previous) => {
+                      const leavingTopic = !previous.query.trim() && previous.category !== ALL_TOPICS;
+                      const sort = leavingTopic && previous.sort === 'date' ? DEFAULT_FILTERS.sort : previous.sort;
+                      return { ...previous, query, category: ALL_TOPICS, sort };
+                    });
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
+                    event.preventDefault();
+                    event.currentTarget.form?.requestSubmit();
+                  }}
+                  aria-describedby={useSearchAi ? 'vf-ai-search-help vf-query-help' : 'vf-query-help'}
+                  aria-invalid={formError ? true : undefined}
+                  className={`${fieldClass} min-h-[52px] resize-y text-lg`}
+                />
+                <button type="submit" disabled={useSearchAi && (!searchAiConsent || !draft.query.trim())} className={`${btnPrimary} min-h-[52px] self-start px-4 sm:px-6 text-lg disabled:opacity-50`}>찾기</button>
+              </div>
+              <p id="vf-query-help" className="mt-2 text-base leading-7 text-[#46524a]">원하는 분야가 없거나 더 구체적으로 찾고 싶다면, 찾을 영상을 말하듯 적어 보세요.</p>
+              {clarifyFilmBackground && useSearchAi && searchAiConsent && (
+                <fieldset className="mt-3 rounded-lg bg-[#f7faed] p-3">
+                  <legend className="font-bold">어떤 배경이 좋은 영화를 찾으세요?</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {([
+                      ['풍경·촬영지', '풍경이나 촬영지가 인상적인 영화 추천'],
+                      ['배경음악', '배경음악이 돋보이는 영화 추천'],
+                    ] as const).map(([label, query]) => (
+                      <button type="button" key={label} className={btnSecondary} onClick={() => {
+                        const filters = { ...draft, query };
+                        setDraft(filters);
+                        setClarifyFilmBackground(false);
+                        startSearch(true, filters);
+                      }}>{label}</button>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+
+              {access.searchAiEnabled && (
+                <fieldset className="mt-5">
+                  <legend className="sr-only">검색 방식</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {(['plain', 'ai'] as const).map((mode) => (
+                      <label key={mode} className="flex min-h-[44px] items-center gap-2 rounded-lg border border-[#bac9ae] px-3 has-[:checked]:bg-[#f1f5e8]">
+                        <input type="radio" name="vf-search-mode" checked={searchMode === mode} onChange={() => {
+                          setSearchMode(mode);
+                          setSearchAiConsentFor(null);
+                          sendToJev.current = false;
+                          setClarifyFilmBackground(false);
+                          pendingAiSearchKey.current = null;
+                          aiSearchLocation.current = null;
+                        }} />
+                        {mode === 'ai' ? 'AI 검색' : '일반 검색'}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+              <fieldset className="mt-4 min-w-0">
                 <legend className="text-base font-bold">관심 분야</legend>
                 <p className="mt-1 text-base leading-7 text-[#46524a]">분야를 누르면 최신 영상부터 보여드려요. ‘조건 더 고르기’에서 기간이나 길이를 바꿔 다양한 영상을 찾아보세요.</p>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -747,11 +808,6 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
                       {topic}
                     </button>
                   ))}
-                  <button type="button" className={btnSecondary} aria-pressed={(useSearchAi ? draft.sort : urlFilters.sort) === 'likeCount'} onClick={() => {
-                    const filters = { ...draft, sort: 'likeCount' };
-                    setDraft(filters);
-                    if (!useSearchAi) startSearch(false, filters);
-                  }}>좋아요 TOP 10</button>
                   <button type="button" className={btnSecondary} aria-expanded={addingTopic} onClick={() => {
                     setAddingTopic(!addingTopic);
                     setTopicError('');
@@ -775,104 +831,15 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
                 )}
               </fieldset>
 
-              {access.searchAiEnabled && (
-                <fieldset className="mt-5">
-                  <legend className="sr-only">검색 방식</legend>
-                  <div className="flex flex-wrap gap-2">
-                    {(['plain', 'ai'] as const).map((mode) => (
-                      <label key={mode} className="flex min-h-[44px] items-center gap-2 rounded-lg border border-[#bac9ae] px-3 has-[:checked]:bg-[#f1f5e8]">
-                        <input type="radio" name="vf-search-mode" checked={searchMode === mode} onChange={() => {
-                          setSearchMode(mode);
-                          setSearchAiConsentFor(null);
-                          sendToJev.current = false;
-                          setSearchGuideVisible(false);
-                          setClarifyFilmBackground(false);
-                          pendingAiSearchKey.current = null;
-                          aiSearchLocation.current = null;
-                        }} />
-                        {mode === 'ai' ? 'AI 검색' : '일반 검색'}
-                      </label>
-                    ))}
-                  </div>
-                  {searchGuideVisible && (
-                    <div className="mt-2 flex items-start justify-between gap-2 rounded-lg bg-[#f7faed] px-3 py-2">
-                      <div role="status" className="text-base leading-7">
-                        <p><strong>일반 검색</strong> · 곡명이나 영상 제목을 알 때</p>
-                        <p><strong>AI 검색</strong> · 제목을 모르고 조건이나 줄거리로 찾을 때</p>
-                      </div>
-                      <button type="button" className={btnSecondary} aria-label="검색 방식 안내 닫기" onClick={() => setSearchGuideVisible(false)}>닫기</button>
-                    </div>
-                  )}
-                  {useSearchAi && (
-                    <div className="mt-3 rounded-lg bg-[#f7faed] p-3">
-                      <p id="vf-ai-search-help" className="text-base leading-7">검색 문장을 해석하고 관련 곡이나 작품을 찾기 위해 Google Gemini로 전송해요. {searchJevEnabled && '조건을 확인하기 위해 검색 문장, 선택한 관심 분야, 공개 영상 제목·설명을 TypeSafe Jev에도 보내요. '}개인정보는 입력하지 마세요. <a href={`${haruOrigin}/privacy#video-finder-search-ai`} className="font-semibold underline" target="_blank" rel="noopener noreferrer">정보 전송 안내 ↗</a></p>
-                      <label className="flex min-h-[44px] items-center gap-2">
-                        <input type="checkbox" checked={searchAiConsent} onChange={(event) => {
-                          setSearchAiConsentFor(event.target.checked ? (searchJevEnabled ? 'both' : 'gemini') : null);
-                          if (!event.target.checked) {
-                            sendToJev.current = false;
-                            setClarifyFilmBackground(false);
-                            pendingAiSearchKey.current = null;
-                            aiSearchLocation.current = null;
-                          }
-                        }} />
-                        {searchJevEnabled ? 'Gemini와 TypeSafe Jev로 보내는 데 동의해요' : 'Gemini로 검색 문장을 보내는 데 동의해요'}
-                      </label>
-                    </div>
-                  )}
-                </fieldset>
-              )}
-              <label htmlFor="vf-query" className="mt-4 block text-lg font-bold">무엇을 찾을까요?</label>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <textarea
-                  id="vf-query"
-                  rows={2}
-                  role="searchbox"
-                  enterKeyHint="search"
-                  value={draft.query}
-                  maxLength={MAX_SEARCH_QUERY_LENGTH}
-                  onChange={(event) => {
-                    const query = event.target.value;
-                    setClarifyFilmBackground(false);
-                    setDraft((previous) => {
-                      const leavingTopic = !previous.query.trim() && previous.category !== ALL_TOPICS;
-                      const sort = leavingTopic && previous.sort === 'date' ? DEFAULT_FILTERS.sort : previous.sort;
-                      return { ...previous, query, category: ALL_TOPICS, sort };
-                    });
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
-                    event.preventDefault();
-                    event.currentTarget.form?.requestSubmit();
-                  }}
-                  aria-describedby={useSearchAi ? 'vf-ai-search-help vf-query-help' : 'vf-query-help'}
-                  aria-invalid={formError ? true : undefined}
-                  className={`${fieldClass} min-h-[52px] flex-[1_1_14rem] resize-y text-lg`}
-                />
-                <button type="submit" disabled={useSearchAi && (!searchAiConsent || !draft.query.trim())} className={`${btnPrimary} min-h-[52px] flex-[0_0_auto] self-start px-6 text-lg disabled:opacity-50`}>찾기</button>
-              </div>
-              <p id="vf-query-help" className="mt-2 text-base leading-7 text-[#46524a]">원하는 분야가 없거나 더 구체적으로 찾고 싶다면, 찾을 영상을 말하듯 적어 보세요.</p>
-              {clarifyFilmBackground && useSearchAi && searchAiConsent && (
-                <fieldset className="mt-3 rounded-lg bg-[#f7faed] p-3">
-                  <legend className="font-bold">어떤 배경이 좋은 영화를 찾으세요?</legend>
-                  <div className="flex flex-wrap gap-2">
-                    {([
-                      ['풍경·촬영지', '풍경이나 촬영지가 인상적인 영화 추천'],
-                      ['배경음악', '배경음악이 돋보이는 영화 추천'],
-                    ] as const).map(([label, query]) => (
-                      <button type="button" key={label} className={btnSecondary} onClick={() => {
-                        const filters = { ...draft, query };
-                        setDraft(filters);
-                        setClarifyFilmBackground(false);
-                        startSearch(true, filters);
-                      }}>{label}</button>
-                    ))}
-                  </div>
-                </fieldset>
-              )}
-
-              <details className="mt-4 rounded-xl border border-[#dce3d2] bg-[#fbfcf6] p-3" open={draft.minSubscribers !== 0 || draft.period !== 'all' || draft.duration !== 'any' || draft.sort === 'viewCount' || draft.sort === 'subscribers' ? true : undefined}>
+              <details className="mt-4 rounded-xl border border-[#dce3d2] bg-[#fbfcf6] p-3" open={draft.minSubscribers !== 0 || draft.period !== 'all' || draft.duration !== 'any' || draft.sort === 'viewCount' || draft.sort === 'subscribers' || draft.sort === 'likeCount' ? true : undefined}>
                 <summary className="flex min-h-[44px] cursor-pointer items-center text-base font-bold">조건 더 고르기 (구독자·기간·길이·순서)</summary>
+                <div className="mt-2">
+                  <button type="button" className={btnSecondary} aria-pressed={(useSearchAi ? draft.sort : urlFilters.sort) === 'likeCount'} onClick={() => {
+                    const filters = { ...draft, sort: 'likeCount' };
+                    setDraft(filters);
+                    if (!useSearchAi) startSearch(false, filters);
+                  }}>좋아요 TOP 10</button>
+                </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <label className="block min-w-0 text-base font-semibold">채널 구독자 수
                     <select className={`${fieldClass} mt-1`} value={draft.minSubscribers} onChange={(e) => setDraft({ ...draft, minSubscribers: Number(e.target.value) })}>
@@ -1048,7 +1015,40 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
           </section>
         )}
 
-        <footer className="mt-10 space-y-3 text-base leading-7 text-[#46524a]">
+        <details className="mt-4 rounded-2xl border border-[#dce3d2] bg-white px-4 pb-2 pt-2 sm:px-5">
+          <summary className="min-h-[44px] cursor-pointer py-2 text-base font-bold text-[#285843]">사용 안내 · 유튜브 사용 팁</summary>
+          <p className="mt-2 text-base leading-7 text-[#3b4a3f]">운영자가 골라 둔 ‘재미 영상’과 달리, 이곳은 내가 직접 찾고 모으는 곳이에요. 보관한 영상과 메모는 나만 봐요.</p>
+          <section aria-labelledby="vf-feature-guide-heading" className="mt-4 border-t border-[#dce3d2] pt-4">
+            <h2 id="vf-feature-guide-heading" className="text-lg font-bold">내 영상 찾기에서 이렇게 써보세요</h2>
+            <ul className="mt-2 list-disc space-y-2 pl-5 text-base leading-7 text-[#3b4a3f]">
+              <li><strong>자주 찾는 주제는 한 번에.</strong> ‘관심 분야 추가’에서 ‘텃밭 가꾸기’처럼 내 주제를 만들고, 다음에는 같은 브라우저에서 그 주제를 눌러 검색해요.</li>
+              <li><strong>저장한 영상은 내 메모로.</strong> 보관한 영상에 ‘봄에 따라 하기’ 같은 메모나 태그를 남겨요. 제목이 생각나지 않아도 내 보관함에서 그 말로 찾을 수 있어요.</li>
+              <li><strong>좋아요가 많은 영상만 골라 보기.</strong> ‘조건 더 고르기’의 ‘좋아요 TOP 10’으로 검색하면 후보 중 공개 좋아요가 많은 영상 최대 10개를 볼 수 있어요. AI 검색을 쓸 때는 이 옵션을 고른 뒤 ‘찾기’를 눌러요.</li>
+            </ul>
+          </section>
+          {access.searchAiEnabled && (
+            <div className="mt-3 text-base leading-7 text-[#3b4a3f]">
+              <p><strong>일반 검색</strong> · 곡명이나 영상 제목을 알 때</p>
+              <p><strong>AI 검색</strong> · 제목을 모르고 조건이나 줄거리로 찾을 때</p>
+            </div>
+          )}
+          <section aria-labelledby="youtube-tips-heading" className="mt-4 border-t border-[#dce3d2] pt-4">
+            <h2 id="youtube-tips-heading" className="text-xl font-bold">유튜브 사용 팁</h2>
+            <p className="mt-1 text-base leading-6 text-[#45564a]">기기에 맞는 그림 안내를 새 탭에서 열어 보세요.</p>
+            <div className="mt-2 flex flex-wrap gap-x-6">
+              <a href={youtubePhoneGuide} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-sm text-lg font-bold text-[#285843] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+                휴대폰용 그림 보기
+              </a>
+              <a href={youtubeComputerGuide} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-sm text-lg font-bold text-[#285843] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+                컴퓨터용 그림 보기
+              </a>
+            </div>
+          </section>
+        </details>
+
+        <footer className="mt-5 space-y-3 text-base leading-7 text-[#46524a]">
+          <p>영상 정보 출처: YouTube · 영상은 YouTube에서 재생돼요.</p>
+          <div className="mt-3"><YouTubeAttribution /></div>
           <p>영상 정보는 YouTube Data API로 가져오며, 오래된 영상 정보는 정책에 따라 다시 가져오거나 지워요. 영상이나 자막 파일은 저장하지 않아요. 건강·연금 같은 중요한 내용은 공식 기관 안내로 꼭 다시 확인해 주세요.</p>
           <VideoFinderPolicyLinks haruOrigin={haruOrigin} />
         </footer>
