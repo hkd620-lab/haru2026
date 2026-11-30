@@ -75,6 +75,23 @@ function fixture(options = {}) {
 }
 const purposes = f => f.calls.map(c => c.purpose);
 
+test('새 일기의 강은 같은 모델에서 반복과 원문 밖 묘사를 금지한다', async () => {
+  const text = '아침에 창문을 열었다. 바람이 들어왔다. 따뜻한 차를 마시고 마음이 편해졌다.';
+  const edited = '아침에 창문을 열자 바람이 들어왔다. 따뜻한 차를 마시고 마음이 편해졌다.';
+  const request = { text, mode: 'BASIC', strength: 'STRONG', includeAiComment: false };
+  const strict = fixture({ polishText: edited });
+  const legacy = fixture({ polishText: edited });
+  const result = await strict.request({ ...request, strengthProfile: 'diary-source-only' });
+  await legacy.request({ ...request, strengthProfile: 'expanded' });
+
+  assert.equal(result.text, edited);
+  assert.deepEqual(purposes(strict), purposes(legacy));
+  assert.equal(strict.calls[0].input, legacy.calls[0].input);
+  assert.match(strict.calls[0].systemInstruction, /다른 말로 되풀이하지 않습니다/);
+  assert.match(strict.calls[0].systemInstruction, /짐작 가능한 감각, 분위기.*보태지 않습니다/);
+  assert.match(legacy.calls[0].systemInstruction, /감각, 분위기와 여운을 더해도 됩니다/);
+});
+
 test('약·강 선택은 모든 일반 기록에서 내용 보존 지시와 함께 적용하고 모델·호출 횟수를 바꾸지 않는다', async () => {
   for (const format of ['diary', 'essay', 'travel', 'garden', 'pet', 'child', 'mission', 'report', 'work', 'memo', 'reading', 'stock', 'ledger', 'household', 'growth', 'unregistered']) {
     for (const mode of ['BASIC', 'PREMIUM']) {

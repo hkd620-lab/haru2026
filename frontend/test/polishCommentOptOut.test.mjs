@@ -24,7 +24,7 @@ function formatFixture(reading = false) {
     : { diary_simple: '직접 쓴 원문', diary_title: '사용자 제목', diary_ai_comment: '기존 한마디' };
   const env = () => ({
     repolishRequestRef: { current: null },
-    format: reading ? '독서사유' : '일기', prefix, formData, user: { uid }, recordStyle: 'simple', isPolishing: false, isSaving: false,
+    showSingleDiaryPolish: false, format: reading ? '독서사유' : '일기', prefix, formData, user: { uid }, recordStyle: 'simple', isPolishing: false, isSaving: false,
     photoEditorSessionRef: { current: 1 }, polishRequestRef: { current: null }, polishPreviewSourceRef: { current: undefined },
     setSayuMode() {}, setPolishStrength: value => { state.strength = value; }, setIsPolishing: value => { state.busy = value; },
     toast: { info() {}, warning() {}, success() {}, error: value => state.errors.push(value) }, console: { error: error => state.errors.push(String(error)) },

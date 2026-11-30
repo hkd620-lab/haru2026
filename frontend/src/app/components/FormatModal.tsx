@@ -1698,7 +1698,7 @@ ${contentValues}
         format: prefix,
         mode: mode,
         strength,
-        strengthProfile: 'expanded',
+        strengthProfile: showSingleDiaryPolish && strength === 'STRONG' ? 'diary-source-only' : 'expanded',
         includeAiComment: false,
       });
 
@@ -7286,7 +7286,7 @@ ${readingEntriesSnapshot}`;
             )}
             {showSingleDiaryPolish && (
               <p style={{ margin: '12px 0 0', fontSize: 14, lineHeight: 1.6, color: '#374151' }}>
-                장면과 분위기를 살리기 위해 묘사나 문장이 추가될 수 있어요.
+                원문에 있는 내용으로 문장을 자연스럽게 잇고 반복을 줄여요.
               </p>
             )}
             {(isUploading || initialPhotoUploadFailed) && (
