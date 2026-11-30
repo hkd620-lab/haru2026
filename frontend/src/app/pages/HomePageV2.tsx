@@ -614,8 +614,10 @@ export function HomePageV2() {
   }, []);
   const today = useMemo(() => todayLabel(now), [now]);
   const timeText = clockLabel(now);
-  const [previewAgent, setPreviewAgent] = useState<Agent | null>(null);
-  const featuredPreview = FEATURED_ASSISTANTS.find(({ path }) => path === previewAgent?.path);
+  const [agentPreview, setAgentPreview] = useState<{ agent: Agent; featured?: boolean } | null>(null);
+  const previewAgent = agentPreview?.agent;
+  const featuredAssistant = FEATURED_ASSISTANTS.find(({ path }) => path === previewAgent?.path);
+  const featuredPreview = agentPreview?.featured ? featuredAssistant : undefined;
   const [timelineModalOpen, setTimelineModalOpen] = useState(false);
   const [personalizationModalOpen, setPersonalizationModalOpen] = useState(false);
   const [personalizationSaving, setPersonalizationSaving] = useState(false);
@@ -1346,7 +1348,7 @@ export function HomePageV2() {
                 if (!agent) return null;
 
                 return (
-                  <button type="button" key={path} onClick={() => setPreviewAgent(agent)} style={{ background: '#fff', border: '1px solid #E5DFD0', borderRadius: 14, padding: 14, textAlign: 'left', color: '#2C2C2A' }}>
+                  <button type="button" key={path} onClick={() => setAgentPreview({ agent, featured: true })} style={{ background: '#fff', border: '1px solid #E5DFD0', borderRadius: 14, padding: 14, textAlign: 'left', color: '#2C2C2A' }}>
                     <strong style={{ display: 'block', fontSize: 16 }}>{question}</strong>
                     <span style={{ display: 'block', fontSize: 14, lineHeight: 1.6, marginTop: 4 }}>{description}</span>
                     <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: '#4A5A2C', marginTop: 5 }}>{title}{agent.beta ? ' · 베타' : ''} · 이 비서 알아보기 →</span>
@@ -1390,7 +1392,7 @@ export function HomePageV2() {
                 type="button"
                 disabled={disabled}
                 aria-disabled={disabled}
-                onClick={() => setPreviewAgent(a)}
+                onClick={() => setAgentPreview({ agent: a })}
                 className={disabled ? '' : 'v2-agent'}
                 data-v2="agent"
                 style={{
@@ -1711,16 +1713,16 @@ export function HomePageV2() {
         onSave={saveHomePersonalization}
       />
 
-      <Dialog open={previewAgent !== null} onOpenChange={(open) => { if (!open) setPreviewAgent(null); }}>
+      <Dialog open={agentPreview !== null} onOpenChange={(open) => { if (!open) setAgentPreview(null); }}>
         <DialogContent style={{ background: '#F5F0E8', color: '#2C2C2A' }}>
           <DialogTitle className="pr-6">이용할 비서 · {featuredPreview?.title ?? previewAgent?.label}{previewAgent?.beta ? ' · 베타' : ''}</DialogTitle>
           <DialogDescription>{featuredPreview?.question ?? (previewAgent ? HOME_ASSISTANT_NEEDS[previewAgent.label] : '')}</DialogDescription>
           <p style={{ fontSize: 15, lineHeight: 1.7 }}>{featuredPreview?.description ?? previewAgent?.sub}</p>
-          {featuredPreview?.detail && <p style={{ fontSize: 14, lineHeight: 1.6 }}>{featuredPreview.detail}</p>}
+          {featuredAssistant?.detail && <p style={{ fontSize: 14, lineHeight: 1.6 }}>{featuredAssistant.detail}</p>}
           <button type="button" style={{ ...pillStyle, background: '#4A5A2C', color: '#fff', justifyContent: 'center', padding: 14 }} onClick={() => {
             if (!previewAgent) return;
             const agent = previewAgent;
-            setPreviewAgent(null);
+            setAgentPreview(null);
             if (agent.action === 'timeline') { openTimelineModal(); return; }
             if (agent.path) navigate(agent.path, { state: { ...(agent.state || {}), from: '/v2', resetAssistantScroll: true } });
           }}>이 비서 이용하기 →</button>
