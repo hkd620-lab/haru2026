@@ -1270,6 +1270,7 @@ function RecordPageContent() {
         initialData={draftEditorData}
         initialPhotos={draftEditorPhotos}
         initialWritingDraft={!!draftEditorRecordId}
+        useStrongDiaryPolish
         householdEntryMode={savedFormat === 'HARU가계부' ? householdEntryMode : undefined}
         onSave={(data) => handleSaveFormatData(draftEditorRecordId
           ? applyDraftSaveTarget(data, draftEditorRecordId, savedDateStr)

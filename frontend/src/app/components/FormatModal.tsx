@@ -112,6 +112,7 @@ interface FormatModalProps {
   initialData?: Record<string, string>;
   initialPhotos?: File[];
   initialWritingDraft?: boolean;
+  useStrongDiaryPolish?: boolean;
   continueReadingId?: string;
   // 가계부 화면의 '은행 내역 가져오기'로 열었을 때만 'bank'. 없으면 기존 화면 그대로다.
   householdEntryMode?: 'bank';
@@ -482,7 +483,7 @@ const LEDGER_OCR_PREVIEW_FIELDS: { key: keyof LedgerOcrFields; label: string }[]
   { key: 'memo', label: '메모' },
 ];
 
-export function FormatModal({ isOpen, onClose, format, recordId, initialData = {}, initialPhotos = [], initialWritingDraft = false, continueReadingId, householdEntryMode, onSave: onSaveRequest }: FormatModalProps) {
+export function FormatModal({ isOpen, onClose, format, recordId, initialData = {}, initialPhotos = [], initialWritingDraft = false, useStrongDiaryPolish = false, continueReadingId, householdEntryMode, onSave: onSaveRequest }: FormatModalProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [formData, setFormData] = useState<Record<string, string>>(initialData);
@@ -1284,6 +1285,7 @@ export function FormatModal({ isOpen, onClose, format, recordId, initialData = {
 
   if (!isOpen) return null;
 
+  const showSingleDiaryPolish = useStrongDiaryPolish && format === '일기';
   const fields = FORMAT_FIELDS[format];
   const prefix = FORMAT_PREFIX[format];
   const sayuKey = `${prefix}_sayu`;
@@ -7152,7 +7154,7 @@ ${readingEntriesSnapshot}`;
               }}
             >
               <h2 style={{ fontSize: 20, color: '#1A3C6E', fontWeight: 600, margin: 0 }}>
-                ✨ {getFormatDisplayName(format)} SAYU ({polishStrength === 'STRONG' ? '강' : '약'})
+                ✨ {getFormatDisplayName(format)} SAYU{!showSingleDiaryPolish && (polishStrength === 'STRONG' ? ' (강)' : ' (약)')}
               </h2>
               <p style={{ fontSize: 13, color: '#999', marginTop: 8, marginBottom: 0 }}>
                 AI가 다듬은 결과입니다
@@ -7160,10 +7162,12 @@ ${readingEntriesSnapshot}`;
             </div>
 
             <div style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
-              <PolishStrengthSelect
-                onChange={(strength) => void handlePolishWithMode(sayuMode, strength, polishPreviewSourceRef.current ?? polishedContent)}
-                disabled={isPolishing || isSaving}
-              />
+              {!showSingleDiaryPolish && (
+                <PolishStrengthSelect
+                  onChange={(strength) => void handlePolishWithMode(sayuMode, strength, polishPreviewSourceRef.current ?? polishedContent)}
+                  disabled={isPolishing || isSaving}
+                />
+              )}
               <textarea
                 value={polishedContent}
                 readOnly={isPolishing}
@@ -7273,11 +7277,18 @@ ${readingEntriesSnapshot}`;
             <h2 id="monthly-ai-guide-title" style={{ margin: 0, fontSize: 20, color: '#1A3C6E', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8 }}>
               AI 도움 사용 안내
             </h2>
-            <PolishStrengthSelect
-              onChange={handleConfirmMonthlyAiPolish}
-              disabled={isPolishing || isSaving || isLoadingMonthlyAiQuota || !monthlyAiQuotaStatus
-                || monthlyAiQuotaStatus.remaining <= 0 || isUploading || initialPhotoUploadFailed}
-            />
+            {!showSingleDiaryPolish && (
+              <PolishStrengthSelect
+                onChange={handleConfirmMonthlyAiPolish}
+                disabled={isPolishing || isSaving || isLoadingMonthlyAiQuota || !monthlyAiQuotaStatus
+                  || monthlyAiQuotaStatus.remaining <= 0 || isUploading || initialPhotoUploadFailed}
+              />
+            )}
+            {showSingleDiaryPolish && (
+              <p style={{ margin: '12px 0 0', fontSize: 14, lineHeight: 1.6, color: '#374151' }}>
+                장면과 분위기를 살리기 위해 묘사나 문장이 추가될 수 있어요.
+              </p>
+            )}
             {(isUploading || initialPhotoUploadFailed) && (
               <p role="status" style={{ fontSize: 14, color: '#374151' }}>
                 {isUploading ? '사진 업로드 중…' : '사진 업로드를 확인한 뒤 다듬어 주세요.'}
@@ -7362,6 +7373,17 @@ ${readingEntriesSnapshot}`;
               >
                 취소
               </button>
+              {showSingleDiaryPolish && (
+                <button
+                  type="button"
+                  onClick={() => handleConfirmMonthlyAiPolish('STRONG')}
+                  disabled={isPolishing || isSaving || isLoadingMonthlyAiQuota || !monthlyAiQuotaStatus
+                    || monthlyAiQuotaStatus.remaining <= 0 || isUploading || initialPhotoUploadFailed}
+                  className="rounded-lg bg-[#1A3C6E] px-4 py-2.5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  다듬기
+                </button>
+              )}
             </div>
           </div>
         </div>
