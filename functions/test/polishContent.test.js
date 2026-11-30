@@ -75,9 +75,9 @@ function fixture(options = {}) {
 }
 const purposes = f => f.calls.map(c => c.purpose);
 
-test('새 일기의 강은 같은 모델에서 반복과 원문 밖 묘사를 금지한다', async () => {
+test('새 일기의 강은 같은 모델에 반복과 원문 밖 묘사를 금지하는 지시를 보낸다', async () => {
   const text = '아침에 창문을 열었다. 바람이 들어왔다. 따뜻한 차를 마시고 마음이 편해졌다.';
-  const edited = '아침에 창문을 열자 바람이 들어왔다. 따뜻한 차를 마시고 마음이 편해졌다.';
+  const edited = '아침에 창문을 열었고 바람이 들어왔다. 따뜻한 차를 마시고 마음이 편해졌다.';
   const request = { text, mode: 'BASIC', strength: 'STRONG', includeAiComment: false };
   const strict = fixture({ polishText: edited });
   const legacy = fixture({ polishText: edited });
@@ -90,6 +90,25 @@ test('새 일기의 강은 같은 모델에서 반복과 원문 밖 묘사를 �
   assert.match(strict.calls[0].systemInstruction, /다른 말로 되풀이하지 않습니다/);
   assert.match(strict.calls[0].systemInstruction, /짐작 가능한 감각, 분위기.*보태지 않습니다/);
   assert.match(legacy.calls[0].systemInstruction, /감각, 분위기와 여운을 더해도 됩니다/);
+  const causal = fixture({ polishText: '아침에 창문을 열자 바람이 들어왔다. 따뜻한 차를 마시니 마음이 편해졌다.' });
+  const preserved = await causal.request({ ...request, strengthProfile: 'diary-source-only' });
+  assert.equal(preserved.text, text);
+  assert.equal(preserved.originalPreserved, true);
+});
+
+test('새 일기의 강에서 행사 일정과 참석 미정을 문단 단위로 보존한다', async () => {
+  const text = '모임에 참석할지는 아직 미정이다.\n일시: 12월 3일 오후 2시\n장소: 시민회관';
+  const edited = '모임 참석 여부는 아직 미정이다. 일정은 12월 3일 오후 2시, 장소는 시민회관이다.';
+  const request = { text, mode: 'BASIC', strength: 'STRONG', strengthProfile: 'diary-source-only', includeAiComment: false };
+  const valid = fixture({ polishText: edited });
+  const invalid = fixture({ polishText: edited.replace('12월 3일', '12월 4일').replace('아직 미정이다', '확정됐다') });
+
+  assert.equal((await valid.request(request)).text, edited);
+  assert.equal(valid.calls[0].generationConfig.responseMimeType, 'application/json');
+  assert.match(valid.calls[0].systemInstruction, /행사 일정은 실제 진행·체류 시간과 구분/);
+  const preserved = await invalid.request(request);
+  assert.equal(preserved.text, text);
+  assert.equal(preserved.originalPreserved, true);
 });
 
 test('약·강 선택은 모든 일반 기록에서 내용 보존 지시와 함께 적용하고 모델·호출 횟수를 바꾸지 않는다', async () => {
