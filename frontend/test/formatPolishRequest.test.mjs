@@ -114,7 +114,11 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 
 test('월 한도 안내에서 일기는 강으로 실행하고 일반보고는 선택한 약으로 실행한다', async () => {
   assert.equal(initialPendingMode, 'BASIC');
-  assert.match(source, /format === '일기' && \(\s*<button\s+type="button"\s+onClick=\{\(\) => handleConfirmMonthlyAiPolish\('STRONG'\)\}/);
+  assert.match(source, /useStrongDiaryPolish = false/);
+  assert.match(source, /showSingleDiaryPolish = useStrongDiaryPolish && format === '일기'/);
+  assert.equal([...source.matchAll(/!showSingleDiaryPolish && \(\s*<PolishStrengthSelect/g)].length, 2);
+  assert.match(readFileSync(new URL('../src/app/pages/RecordPage.tsx', import.meta.url), 'utf8'), /<FormatModal\b[^]*?\buseStrongDiaryPolish/);
+  assert.match(source, /showSingleDiaryPolish && \(\s*<button\s+type="button"\s+onClick=\{\(\) => handleConfirmMonthlyAiPolish\('STRONG'\)\}/);
   for (const [format, prefix, extra] of [['일기', 'diary', { diary_a: '오늘은 좋았어요' }], ['일반보고', 'report', { r1: '회의를 했습니다' }]]) {
     const f = fixture({ format, prefix, fields: [{ key: 'r1' }], formData: { [`${prefix}_title`]: ' 제목 ', ...extra } });
     f.click();
@@ -221,7 +225,7 @@ test('AI 안내에서 다듬은 뒤 실제 저장 handler는 원문·사진·메
 
 test('새 기록 미리보기에서 강을 다시 누르면 약 결과 대신 원문으로 실행하고 저장하지 않는다', async () => {
   const original = '밖에서 걸었다.';
-  const f = fixture({ formData: { diary_title: '제목', diary_a: original } });
+  const f = fixture({ format: '에세이', prefix: 'essay', recordStyle: 'simple', formData: { essay_title: '제목', essay_simple: original } });
   f.click();
   await settle();
   f.confirm('WEAK');
