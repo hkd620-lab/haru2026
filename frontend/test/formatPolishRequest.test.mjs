@@ -112,18 +112,21 @@ test('오류 안내(월 한도·5000자·그 밖)는 기존대로이고 진행 �
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
 
-test('일반 다듬기 버튼: 제목 확인 → 월 한도 모달 → 약을 한 번 눌러 BASIC 요청을 보낸다', async () => {
+test('월 한도 안내에서 일기는 강으로 실행하고 일반보고는 선택한 약으로 실행한다', async () => {
   assert.equal(initialPendingMode, 'BASIC');
+  assert.match(source, /format === '일기' && \(\s*<button\s+type="button"\s+onClick=\{\(\) => handleConfirmMonthlyAiPolish\('STRONG'\)\}/);
   for (const [format, prefix, extra] of [['일기', 'diary', { diary_a: '오늘은 좋았어요' }], ['일반보고', 'report', { r1: '회의를 했습니다' }]]) {
     const f = fixture({ format, prefix, fields: [{ key: 'r1' }], formData: { [`${prefix}_title`]: ' 제목 ', ...extra } });
     f.click();
     // 모달은 사용량 응답을 기다리지 않고 열리고, 다듬기 요청은 아직 없다
     assert.deepEqual([f.state.quotaModal, f.state.quota, f.context.pendingPolishMode], [true, null, 'BASIC']);
     assert.deepEqual(f.requests.map(r => r.name), ['getMonthlyAiQuotaStatus']);
-    await settle(); f.confirm(); await settle();
+    const strength = format === '일기' ? 'STRONG' : 'WEAK';
+    await settle(); f.confirm(strength); await settle();
     assert.equal(f.state.quotaModal, false);
     const [request] = polishRequests(f);
     assert.deepEqual([polishRequests(f).length, request.payload.mode, request.payload.format, request.payload.includeAiComment], [1, 'BASIC', prefix, false]);
+    assert.equal(request.payload.strength, strength);
     assert.equal(between(request.payload.text), Object.values(extra)[0]);
     assert.deepEqual([f.state.mode, f.state.busy, f.state.modal, f.state.polished], ['BASIC', false, true, '다듬은 본문']);
   }
