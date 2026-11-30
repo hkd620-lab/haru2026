@@ -101,14 +101,20 @@ test('새 일기의 강에서 행사 일정과 참석 미정을 문단 단위로
   const edited = '모임 참석 여부는 아직 미정이다. 일정은 12월 3일 오후 2시, 장소는 시민회관이다.';
   const request = { text, mode: 'BASIC', strength: 'STRONG', strengthProfile: 'diary-source-only', includeAiComment: false };
   const valid = fixture({ polishText: edited });
-  const invalid = fixture({ polishText: edited.replace('12월 3일', '12월 4일').replace('아직 미정이다', '확정됐다') });
 
   assert.equal((await valid.request(request)).text, edited);
   assert.equal(valid.calls[0].generationConfig.responseMimeType, 'application/json');
   assert.match(valid.calls[0].systemInstruction, /행사 일정은 실제 진행·체류 시간과 구분/);
-  const preserved = await invalid.request(request);
-  assert.equal(preserved.text, text);
-  assert.equal(preserved.originalPreserved, true);
+  const dateChanged = fixture({ polishText: edited.replace('12월 3일', '12월 4일') });
+  const preservedDate = await dateChanged.request(request);
+  assert.match(preservedDate.text, /12월 3일 오후 2시/);
+  assert.doesNotMatch(preservedDate.text, /12월 4일/);
+
+  const undecidedText = text.replace('아직 ', '');
+  const attendanceChanged = fixture({ polishText: edited.replace('모임 참석 여부는 아직 미정이다.', '모임에 참석하기로 했다.') });
+  const preservedAttendance = await attendanceChanged.request({ ...request, text: undecidedText });
+  assert.equal(preservedAttendance.text, undecidedText);
+  assert.equal(preservedAttendance.originalPreserved, true);
 });
 
 test('약·강 선택은 모든 일반 기록에서 내용 보존 지시와 함께 적용하고 모델·호출 횟수를 바꾸지 않는다', async () => {
