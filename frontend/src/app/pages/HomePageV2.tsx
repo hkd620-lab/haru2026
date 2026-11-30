@@ -40,20 +40,21 @@ const FEATURED_ASSISTANTS = [
   {
     path: '/sayu-health',
     title: '하루건강관리',
-    question: '요즘 내 건강 상태가 궁금하세요?',
+    question: '음료를 얼마나 마시는지 살펴보고 싶으세요?',
     description: '음료와 배뇨를 기록하고 하루 패턴을 살펴보세요.',
   },
   {
     path: '/sns-records',
     title: 'SNS 갈무리',
     question: '다시 보고 싶은 글이 있나요?',
-    description: 'SNS에 남긴 내 글을 모아두고 필요할 때 꺼내보세요.',
+    description: '페이스북에 남긴 내 글을 모아두고 필요할 때 꺼내보세요.',
   },
   {
     path: '/legal-assistant',
     title: '전자소송비서',
     question: '법원에서 받은 서류, 다음에 뭘 해야 할까요?',
     description: '송달 내용과 직접 확인한 제출 기한, 챙겨야 할 서류를 체크리스트로 정리해 보세요.',
+    detail: '처음에는 이용 안내를 읽고 사건을 등록하세요. 제출 기한은 법원 문서에서 직접 확인하고, 법률 판단이 필요하면 전문가에게 문의하세요.',
   },
 ];
 
@@ -614,6 +615,7 @@ export function HomePageV2() {
   const today = useMemo(() => todayLabel(now), [now]);
   const timeText = clockLabel(now);
   const [previewAgent, setPreviewAgent] = useState<Agent | null>(null);
+  const featuredPreview = FEATURED_ASSISTANTS.find(({ path }) => path === previewAgent?.path);
   const [timelineModalOpen, setTimelineModalOpen] = useState(false);
   const [personalizationModalOpen, setPersonalizationModalOpen] = useState(false);
   const [personalizationSaving, setPersonalizationSaving] = useState(false);
@@ -1711,9 +1713,10 @@ export function HomePageV2() {
 
       <Dialog open={previewAgent !== null} onOpenChange={(open) => { if (!open) setPreviewAgent(null); }}>
         <DialogContent style={{ background: '#F5F0E8', color: '#2C2C2A' }}>
-          <DialogTitle className="pr-6">이용할 비서 · {previewAgent?.label}{previewAgent?.beta ? ' · 베타' : ''}</DialogTitle>
-          <DialogDescription>{previewAgent ? HOME_ASSISTANT_NEEDS[previewAgent.label] : ''}</DialogDescription>
-          <p style={{ fontSize: 15, lineHeight: 1.7 }}>{previewAgent?.sub}</p>
+          <DialogTitle className="pr-6">이용할 비서 · {featuredPreview?.title ?? previewAgent?.label}{previewAgent?.beta ? ' · 베타' : ''}</DialogTitle>
+          <DialogDescription>{featuredPreview?.question ?? (previewAgent ? HOME_ASSISTANT_NEEDS[previewAgent.label] : '')}</DialogDescription>
+          <p style={{ fontSize: 15, lineHeight: 1.7 }}>{featuredPreview?.description ?? previewAgent?.sub}</p>
+          {featuredPreview?.detail && <p style={{ fontSize: 14, lineHeight: 1.6 }}>{featuredPreview.detail}</p>}
           <button type="button" style={{ ...pillStyle, background: '#4A5A2C', color: '#fff', justifyContent: 'center', padding: 14 }} onClick={() => {
             if (!previewAgent) return;
             const agent = previewAgent;
