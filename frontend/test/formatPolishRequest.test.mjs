@@ -24,7 +24,7 @@ function fixture({ format = '일기', prefix = 'diary', formData = {}, fields = 
   const toast = Object.fromEntries(['info', 'success', 'error', 'warning'].map(level => [level, message => notices.push({ level, message })]));
   // 상태 값은 context 에 두어 다음 호출(다음 렌더)이 바뀐 값을 읽게 한다
   const context = {
-    isPolishing: false, pendingPolishMode: initialPendingMode, format, prefix, formData, fields, selectedCrops, recordStyle, isStockFormat, isSaving: false, isLoadingMonthlyAiQuota: false, monthlyAiQuotaStatus: null,
+    showSingleDiaryPolish: format === '일기', isPolishing: false, pendingPolishMode: initialPendingMode, format, prefix, formData, fields, selectedCrops, recordStyle, isStockFormat, isSaving: false, isLoadingMonthlyAiQuota: false, monthlyAiQuotaStatus: null,
     photoEditorSessionRef: { current: 1 }, polishRequestRef: { current: null }, polishPreviewSourceRef: { current: undefined }, isUploadingRef: { current: false }, initialPhotoUploadFailedRef: { current: false },
     polishedContent: '', polishStats: null, sayuMode: 'BASIC', uploadedImages: [],
     sayuKey: `${prefix}_sayu`, imagesKey: `${prefix}_images`, imageMetaKey: `${prefix}_imageMeta`,
@@ -131,6 +131,7 @@ test('월 한도 안내에서 일기는 강으로 실행하고 일반보고는 �
     const [request] = polishRequests(f);
     assert.deepEqual([polishRequests(f).length, request.payload.mode, request.payload.format, request.payload.includeAiComment], [1, 'BASIC', prefix, false]);
     assert.equal(request.payload.strength, strength);
+    assert.equal(request.payload.strengthProfile, format === '일기' ? 'diary-source-only' : 'expanded');
     assert.equal(between(request.payload.text), Object.values(extra)[0]);
     assert.deepEqual([f.state.mode, f.state.busy, f.state.modal, f.state.polished], ['BASIC', false, true, '다듬은 본문']);
   }
