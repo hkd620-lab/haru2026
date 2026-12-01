@@ -96,6 +96,21 @@ test('새 일기의 강은 같은 모델에 반복과 원문 밖 묘사를 금�
   assert.equal(preserved.originalPreserved, true);
 });
 
+test('새 일기의 강에서 일반 단어는 인과 연결로 오인하지 않는다', async () => {
+  const request = { mode: 'BASIC', strength: 'STRONG', strengthProfile: 'diary-source-only', includeAiComment: false };
+  for (const [text, edited] of [
+    ['집에서 홀로 책을 읽었다.', '집에서 혼자 책을 읽었다.'],
+    ['의자에 앉았다.', '의자 위에 앉았다.'],
+    ['피자를 한 판 먹었다.', '피자 한 판을 먹었다.'],
+    ['감자를 두 개 샀다.', '감자 두 개를 샀다.'],
+  ]) {
+    const f = fixture({ polishText: edited });
+    const result = await f.request({ ...request, text });
+    assert.equal(result.text, edited, edited);
+    assert.equal(result.originalPreserved, undefined);
+  }
+});
+
 test('새 일기의 강에서 행사 일정과 참석 미정을 문단 단위로 보존한다', async () => {
   const text = '모임에 참석할지는 아직 미정이다.\n일시: 12월 3일 오후 2시\n장소: 시민회관';
   const edited = '모임 참석 여부는 아직 미정이다. 일정은 12월 3일 오후 2시, 장소는 시민회관이다.';

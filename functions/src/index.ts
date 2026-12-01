@@ -3616,8 +3616,15 @@ ${SOURCE_PRESERVATION_RULES}`;
             if (paragraph.original.includes('미정') && !responseText.includes('미정')) return paragraph.original;
             // 인과 또는 즉각적 반응으로 읽힐 수 있는 새 연결은 문단 원문으로 되돌린다.
             const causalJoins = /(?<![가-힣])(?:[가-힣]+(?:자|니|자마자)|덕분에|때문에)(?=[ 	,])/g;
-            const originalJoins = new Set(paragraph.original.match(causalJoins) ?? []);
-            if (responseText.match(causalJoins)?.some(join => !originalJoins.has(join))) return paragraph.original;
+            const originalWords: string[] = paragraph.original.match(/[가-힣]+/g) ?? [];
+            const ordinaryWords = new Set(['혼자', '각자', '어머니', '할머니', '언니']);
+            const nounParticle = /^(?:이|가|은|는|을|를|에|에서|에게|께|와|과|도|만|로|으로|의|부터|까지|랑|이랑)$/;
+            const addsJoin = responseText.match(causalJoins)?.some(join => {
+              if (ordinaryWords.has(join) || originalWords.includes(join)) return false;
+              if (/(?:자마자|덕분에|때문에)$/.test(join)) return true;
+              return !originalWords.some(word => word.startsWith(join) && nounParticle.test(word.slice(join.length)));
+            });
+            if (addsJoin) return paragraph.original;
           }
           if (expandedStrong) {
             // 강수 상황에서 사람이 비를 맞거나 젖었는지를 추측한 문단은 원문을 보존한다.
