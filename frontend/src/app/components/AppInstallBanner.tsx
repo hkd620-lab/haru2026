@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { consumeInstallEvent, getAppInstallState, markAppInstalled, subscribeAppInstall } from '../services/appInstallState';
 import './AppInstallBanner.css';
 
@@ -6,6 +6,20 @@ export function AppInstallBanner() {
   const { installed, installEvent } = useSyncExternalStore(subscribeAppInstall, getAppInstallState);
   const [showGuide, setShowGuide] = useState(false);
   const [busy, setBusy] = useState(false);
+  const bannerRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const updateHeight = () => root.style.setProperty('--haru-install-banner-height', `${bannerRef.current?.getBoundingClientRect().height || 0}px`);
+    updateHeight();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(updateHeight) : null;
+    if (bannerRef.current) observer?.observe(bannerRef.current);
+    window.addEventListener('resize', updateHeight);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateHeight);
+      root.style.removeProperty('--haru-install-banner-height');
+    };
+  }, [installed, showGuide, installEvent, busy]);
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const safari = /Safari/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|OPR|Android/.test(navigator.userAgent);
@@ -27,7 +41,7 @@ export function AppInstallBanner() {
 
   if (installed) return null;
   return (
-    <aside className="haru-install-banner no-print" aria-label="앱 설치 안내">
+    <aside ref={bannerRef} className="haru-install-banner no-print" aria-label="앱 설치 안내">
       <div className="haru-install-banner__row">
         <div>
           <strong>haru2026을 앱으로 설치하세요</strong>
