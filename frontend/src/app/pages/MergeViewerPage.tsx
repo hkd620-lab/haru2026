@@ -709,7 +709,7 @@ export function MergeViewerPage() {
       {/* 화면 표시용 뷰어 */}
       <div className="print-hide fixed bg-gray-900 flex flex-col"
         style={{
-          top: '56px',
+          top: 'calc(56px + var(--haru-install-banner-height, 0px))',
           left: 0,
           right: 0,
           bottom: '64px',

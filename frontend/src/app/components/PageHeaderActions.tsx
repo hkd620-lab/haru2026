@@ -31,7 +31,7 @@ export function PageHeaderActions({ onClose }: { onClose?: () => void }) {
     <div
       style={{
         position: 'fixed',
-        top: 12,
+        top: 'calc(12px + var(--haru-install-banner-height, 0px))',
         right: 12,
         zIndex: 100,
         display: 'flex',
