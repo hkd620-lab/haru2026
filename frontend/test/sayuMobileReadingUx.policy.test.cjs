@@ -88,4 +88,9 @@ assert(
   'the record header must provide a named menu and close control, with deletion opening confirmation from the menu',
 );
 
+assert(
+  /<DropdownMenuContent[^>]*className="no-print /.test(header),
+  'the portaled actions menu must be hidden in print and PDF output even while open',
+);
+
 console.log('SAYU mobile reading UX policy tests passed');

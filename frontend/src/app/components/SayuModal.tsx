@@ -2389,7 +2389,7 @@ export function SayuModal({
                     <MoreHorizontal size={22} aria-hidden="true" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" collisionPadding={12} style={{ zIndex: 1100 }} className="min-w-52 rounded-xl bg-white text-slate-800">
+                <DropdownMenuContent align="end" collisionPadding={12} style={{ zIndex: 1100 }} className="no-print min-w-52 rounded-xl bg-white text-slate-800">
                   <DropdownMenuItem className="min-h-11" onSelect={isGrowthTimeline ? handleCopyTimelineText : handleCopyText}>
                     <FileText /> 텍스트 복사
                   </DropdownMenuItem>
