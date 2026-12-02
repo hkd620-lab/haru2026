@@ -2285,6 +2285,17 @@ export function SayuModal({
           max-height: 100dvh !important;
           border-radius: 0 !important;
         }
+        .sayu-modal-header-actions {
+          min-width: 0;
+          flex-wrap: wrap;
+        }
+        @media (max-width: 639px) {
+          .sayu-modal-header {
+            flex-direction: column;
+            align-items: stretch !important;
+            gap: 8px;
+          }
+        }
         .sayu-modal-content {
           padding: 16px !important;
           overscroll-behavior: contain;
@@ -2351,6 +2362,7 @@ export function SayuModal({
         >
           {/* Header */}
           <div
+            className="sayu-modal-header"
             style={{
               padding: '16px 20px',
               borderBottom: '1px solid #e5e5e5',
@@ -2375,7 +2387,7 @@ export function SayuModal({
                 </p>
               )}
             </div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <div className="sayu-modal-header-actions" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               {/* 📝 HARU타임라인 텍스트 복사 (카톡용) */}
               {isGrowthTimeline && (
                 <button

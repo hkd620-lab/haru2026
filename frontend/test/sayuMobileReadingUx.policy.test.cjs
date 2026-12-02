@@ -75,4 +75,15 @@ assert(
   'cancel and failed saves must preserve the reading and editing flow',
 );
 
+const headerStart = component.indexOf('className="sayu-modal-header"');
+const deleteButton = component.indexOf('title="이 형식 기록 삭제"', headerStart);
+assert(
+  headerStart >= 0
+    && deleteButton > headerStart
+    && component.slice(headerStart, deleteButton).includes('className="sayu-modal-header-actions"')
+    && /\.sayu-modal-header-actions\s*\{[^}]*flex-wrap:\s*wrap/.test(component)
+    && /@media \(max-width: 639px\)\s*\{\s*\.sayu-modal-header\s*\{[^}]*flex-direction:\s*column/.test(component),
+  'the deletion control must stay in a wrapping toolbar below the title on mobile',
+);
+
 console.log('SAYU mobile reading UX policy tests passed');
