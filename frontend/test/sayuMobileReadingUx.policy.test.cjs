@@ -75,15 +75,22 @@ assert(
   'cancel and failed saves must preserve the reading and editing flow',
 );
 
-const headerStart = component.indexOf('className="sayu-modal-header"');
-const deleteButton = component.indexOf('title="이 형식 기록 삭제"', headerStart);
+const header = component.slice(
+  component.indexOf('className="sayu-modal-header"'),
+  component.indexOf('{/* Tab Navigation */}'),
+);
 assert(
-  headerStart >= 0
-    && deleteButton > headerStart
-    && component.slice(headerStart, deleteButton).includes('className="sayu-modal-header-actions"')
-    && /\.sayu-modal-header-actions\s*\{[^}]*flex-wrap:\s*wrap/.test(component)
-    && /@media \(max-width: 639px\)\s*\{\s*\.sayu-modal-header\s*\{[^}]*flex-direction:\s*column/.test(component),
-  'the deletion control must stay in a wrapping toolbar below the title on mobile',
+  header.includes('aria-label="기록 더보기"')
+    && header.includes('aria-label="기록 상세 닫기"')
+    && header.indexOf('기록 삭제') > header.indexOf('<DropdownMenuSeparator />')
+    && /onSelect=\{\(\) => setShowDeleteDialog\(true\)\}/.test(header)
+    && header.indexOf('기록 삭제') < header.indexOf('</DropdownMenuContent>'),
+  'the record header must provide a named menu and close control, with deletion opening confirmation from the menu',
+);
+
+assert(
+  /<DropdownMenuContent[^>]*className="no-print /.test(header),
+  'the portaled actions menu must be hidden in print and PDF output even while open',
 );
 
 console.log('SAYU mobile reading UX policy tests passed');

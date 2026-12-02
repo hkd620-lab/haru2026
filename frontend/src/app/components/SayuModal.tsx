@@ -4,7 +4,8 @@ import { compressUploadPhoto } from '../services/photoUploadService';
 import { compressRecordPhoto } from '../services/recordPhotoCompression';
 import { useState, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { Check, Pencil, X, Printer, Copy, Download, FileText } from 'lucide-react';
+import { BookOpen, Check, Copy, Download, FileText, Lock, MoreHorizontal, Pencil, Printer, Trash2, X } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { toast } from 'sonner';
 import { useSubscription } from '../hooks/useSubscription';
 import { useLoading } from '../contexts/LoadingContext';
@@ -2285,17 +2286,6 @@ export function SayuModal({
           max-height: 100dvh !important;
           border-radius: 0 !important;
         }
-        .sayu-modal-header-actions {
-          min-width: 0;
-          flex-wrap: wrap;
-        }
-        @media (max-width: 639px) {
-          .sayu-modal-header {
-            flex-direction: column;
-            align-items: stretch !important;
-            gap: 8px;
-          }
-        }
         .sayu-modal-content {
           padding: 16px !important;
           overscroll-behavior: contain;
@@ -2369,10 +2359,11 @@ export function SayuModal({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              gap: 8,
               backgroundColor: '#fff',
             }}
           >
-            <div>
+            <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
               <h2 style={{ fontSize: 18, color: '#1A3C6E', fontWeight: 600, margin: 0 }}>
                 ✨ {dateLabel} SAYU
               </h2>
@@ -2387,191 +2378,63 @@ export function SayuModal({
                 </p>
               )}
             </div>
-            <div className="sayu-modal-header-actions" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              {/* 📝 HARU타임라인 텍스트 복사 (카톡용) */}
-              {isGrowthTimeline && (
-                <button
-                  onClick={handleCopyTimelineText}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: 8,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                  title="텍스트 복사 (카톡용)"
-                >
-                  <FileText style={{ width: 20, height: 20, color: '#10b981' }} />
-                </button>
-              )}
-
-              {/* 📑 HARU타임라인 문서 보기 (PDF·인쇄) */}
-              {isGrowthTimeline && (
-                <button
-                  onClick={() => setShowTimelineDocument(true)}
-                  disabled={timelineDocumentItems.length === 0}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: timelineDocumentItems.length === 0 ? 'not-allowed' : 'pointer',
-                    padding: 8,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    opacity: timelineDocumentItems.length === 0 ? 0.4 : 1,
-                  }}
-                  title="문서로 보기 (PDF·인쇄)"
-                >
-                  <Download style={{ width: 20, height: 20, color: '#1A3C6E' }} />
-                </button>
-              )}
-
-              {/* 📝 텍스트 복사 버튼 (카톡용) */}
-              {!isGrowthTimeline && (
-                <button
-                  onClick={handleCopyText}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: 8,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                  title="텍스트 복사 (카톡용)"
-                >
-                  <FileText style={{ width: 20, height: 20, color: '#10b981' }} />
-                </button>
-              )}
-
-              {/* 📋 이미지 복사 버튼 (Word용) */}
-              {!isGrowthTimeline && (
-                <button
-                  onClick={handleCopyWithImages}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: 8,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                  title="이미지 복사 (Word/Gmail용)"
-                >
-                  <Copy style={{ width: 20, height: 20, color: '#1A3C6E' }} />
-                </button>
-              )}
-              
-              {/* 💾 PDF 저장 버튼 */}
-              {!isGrowthTimeline && (
-                <button
-                  onClick={handleSavePDF}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: 8,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    opacity: 1,
-                  }}
-                  title="PDF 저장"
-                >
-                  <Download style={{ width: 20, height: 20, color: 'currentColor' }} />
-                </button>
-              )}
-
-              {/* 📖 EPUB 저장 버튼 */}
-              {!isGrowthTimeline && (
-                <button
-                  onClick={handleSaveEpub}
-                  disabled={isExportingEpub}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: isExportingEpub ? 'not-allowed' : 'pointer',
-                    padding: 8,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    opacity: isPaidUser ? 1 : 0.6,
-                  }}
-                  title={isPaidUser ? 'EPUB 저장' : '🔒 EPUB 저장 · 베이직·프리미엄'}
-                >
-                  {isExportingEpub
-                    ? <GrapeLoadingMini size={20} color="#1A3C6E" />
-                    : <span style={{ fontSize: 18 }}>📖</span>}
-                  {!isPaidUser && <span className="ml-1 text-xs">🔒</span>}
-                </button>
-              )}
-
-              {/* 구분선 */}
-              {!isGrowthTimeline && (
-                <div style={{ width: 1, height: 20, backgroundColor: '#e5e5e5', margin: '0 2px' }} />
-              )}
-
-              {/* 🖨️ 인쇄 버튼 */}
-              {!isGrowthTimeline && (
-                <button
-                  onClick={handlePrint}
-                  disabled={isPrinting}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: isPrinting ? 'not-allowed' : 'pointer',
-                    padding: 8,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    opacity: isPrinting ? 0.5 : 1,
-                  }}
-                  title="인쇄"
-                >
-                  <Printer style={{ width: 20, height: 20, color: 'currentColor' }} />
-                </button>
-              )}
-              
-              {/* 🗑 삭제 버튼 */}
-              {formatKey && recordDate && !isGrowthTimeline && (
-                <button
-                  onClick={() => setShowDeleteDialog(true)}
-                  style={{
-                    background: 'rgba(220,50,50,0.22)',
-                    border: '1px solid rgba(220,80,80,0.5)',
-                    color: '#f87171',
-                    borderRadius: 8,
-                    padding: '5px 12px',
-                    fontSize: 13,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 4,
-                  }}
-                  title="이 형식 기록 삭제"
-                >
-                  🗑 삭제
-                </button>
-              )}
-
-              {/* ✕ 닫기 버튼 */}
+            <div className="flex shrink-0 items-center gap-1">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="기록 더보기"
+                    className="grid size-11 place-items-center rounded-lg text-[#1A3C6E] hover:bg-slate-100 focus-visible:outline-2"
+                  >
+                    <MoreHorizontal size={22} aria-hidden="true" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" collisionPadding={12} style={{ zIndex: 1100 }} className="no-print min-w-52 rounded-xl bg-white text-slate-800">
+                  <DropdownMenuItem className="min-h-11" onSelect={isGrowthTimeline ? handleCopyTimelineText : handleCopyText}>
+                    <FileText /> 텍스트 복사
+                  </DropdownMenuItem>
+                  {isGrowthTimeline ? (
+                    <DropdownMenuItem className="min-h-11" disabled={timelineDocumentItems.length === 0} onSelect={() => setShowTimelineDocument(true)}>
+                      <Download /> 문서로 보기 (PDF·인쇄)
+                    </DropdownMenuItem>
+                  ) : (
+                    <>
+                      <DropdownMenuItem className="min-h-11" onSelect={handleCopyWithImages}>
+                        <Copy /> 이미지와 함께 복사
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="min-h-11" onSelect={handleSavePDF}>
+                        <Download /> PDF 저장
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="min-h-11" onSelect={handleSaveEpub} disabled={isExportingEpub}>
+                        {isExportingEpub ? <GrapeLoadingMini size={16} color="#1A3C6E" /> : <BookOpen />}
+                        {isExportingEpub ? 'EPUB 저장 중' : 'EPUB 저장'}
+                        {!isPaidUser && <Lock aria-label="베이직·프리미엄 전용" />}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="min-h-11" onSelect={handlePrint} disabled={isPrinting}>
+                        <Printer /> 인쇄
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                  {formatKey && recordDate && !isGrowthTimeline && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        className="min-h-11 text-red-700 focus:bg-red-50 focus:text-red-800"
+                        onSelect={() => setShowDeleteDialog(true)}
+                      >
+                        <Trash2 className="text-current" /> 기록 삭제
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
               <button
+                type="button"
+                aria-label="기록 상세 닫기"
                 onClick={() => onClose()}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  padding: 8,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
+                className="grid size-11 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-2"
               >
-                <X style={{ width: 20, height: 20, color: '#666' }} />
+                <X size={21} aria-hidden="true" />
               </button>
             </div>
           </div>
