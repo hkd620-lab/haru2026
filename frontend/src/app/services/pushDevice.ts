@@ -16,7 +16,17 @@ export interface DevicePushEnvironment {
   supported: boolean;
   permission: DevicePermission;
   isIOS: boolean;
+  isAndroidChrome: boolean;
   standalone: boolean;
+}
+
+export function isAndroidChrome(userAgent: string): boolean {
+  return /\bAndroid\b/i.test(userAgent) && /\bChrome\//i.test(userAgent)
+    && !/;\s*wv\b|\b(?:SamsungBrowser|EdgA|OPR|YaBrowser|Vivaldi|DuckDuckGo|GSA)\//i.test(userAgent);
+}
+
+export function shouldShowAndroidHomeScreenGuide(env: DevicePushEnvironment | null): boolean {
+  return env?.isAndroidChrome === true && !env.standalone;
 }
 
 // 계정 알림(notificationEnabled)과 별개로 "이 기기"가 알림을 받을 수 있는 상태인지 판정한다.

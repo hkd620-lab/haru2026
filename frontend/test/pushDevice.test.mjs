@@ -6,6 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   createForegroundListenerInstaller,
+  isAndroidChrome,
+  shouldShowAndroidHomeScreenGuide,
   describeDevicePushStatus,
   describeRegistrationFailure,
   describeSelfTestError,
@@ -16,7 +18,7 @@ import {
   showForegroundNotification,
 } from '../src/app/services/pushDevice.ts';
 
-const env = (over = {}) => ({ supported: true, permission: 'granted', isIOS: true, standalone: true, ...over });
+const env = (over = {}) => ({ supported: true, permission: 'granted', isIOS: true, isAndroidChrome: false, standalone: true, ...over });
 
 function makeDeps(over = {}) {
   const calls = { requestPermission: 0, isSupported: 0, getToken: 0, saveToken: [], cacheToken: [], onRegistered: 0 };
@@ -59,6 +61,26 @@ test('denied·미지원·아이폰 미설치 PWA는 등록 버튼 없이 안내�
   }
   assert.match(describeDevicePushStatus('needs-install').hint, /홈 화면에 추가/);
   assert.match(describeDevicePushStatus('denied').hint, /설정/);
+});
+
+test('안드로이드 Chrome 일반 탭에서만 홈 화면 안내를 표시하고 알림 등록 상태를 그대로 판정한다', () => {
+  const chrome = 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36';
+  assert.equal(isAndroidChrome(chrome), true);
+  for (const agent of [
+    chrome.replace('Android 15', 'X11'),
+    chrome + ' SamsungBrowser/28.0',
+    chrome + ' EdgA/140.0',
+    chrome.replace('Android 15)', 'Android 15; wv)'),
+    'Mozilla/5.0 (Android 15; Mobile; rv:140.0) Gecko/140.0 Firefox/140.0',
+    '',
+  ]) assert.equal(isAndroidChrome(agent), false, agent);
+
+  const android = env({ isIOS: false, isAndroidChrome: true, standalone: false, permission: 'default' });
+  assert.equal(shouldShowAndroidHomeScreenGuide(android), true);
+  assert.equal(resolveDevicePushStatus(android, false), 'needs-permission');
+  assert.equal(shouldShowAndroidHomeScreenGuide({ ...android, standalone: true }), false);
+  assert.equal(shouldShowAndroidHomeScreenGuide(env({ standalone: false })), false);
+  assert.equal(shouldShowAndroidHomeScreenGuide(null), false);
 });
 
 test('사용자 제스처 경로: 다른 await보다 먼저(동기적으로) 권한 요청을 시작한다', async () => {

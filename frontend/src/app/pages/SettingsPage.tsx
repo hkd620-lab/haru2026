@@ -13,6 +13,7 @@ import {
   resolveDevicePushStatus,
   runDeviceRegistration,
   sendSelfTestNotification,
+  shouldShowAndroidHomeScreenGuide,
   type DevicePushEnvironment,
   type SelfTestView,
 } from '../services/pushDevice';
@@ -398,7 +399,7 @@ export function SettingsPage() {
     try {
       setDevicePushEnv(await getThisDevicePushEnvironment());
     } catch {
-      setDevicePushEnv({ supported: false, permission: 'unsupported', isIOS: false, standalone: false });
+      setDevicePushEnv({ supported: false, permission: 'unsupported', isIOS: false, isAndroidChrome: false, standalone: false });
     }
   };
 
@@ -1288,6 +1289,15 @@ export function SettingsPage() {
                       {selfTestResult.text}
                     </p>
                   )}
+                </div>
+              )}
+
+              {shouldShowAndroidHomeScreenGuide(devicePushEnv) && (
+                <div className="mt-3 pt-3 border-t border-gray-200">
+                  <h3 className="text-sm font-medium" style={{ color: '#333' }}>안드로이드 홈 화면에 추가</h3>
+                  <p className="mt-1 text-sm leading-relaxed" style={{ color: '#555' }}>
+                    Chrome 주소창 옆 더보기(⋮)에서 ‘설치 및 바로가기 만들기’ 또는 ‘홈 화면에 추가’를 선택하고 화면 안내를 따라주세요.
+                  </p>
                 </div>
               )}
 

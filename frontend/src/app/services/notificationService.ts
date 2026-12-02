@@ -3,6 +3,7 @@ import { doc, setDoc, updateDoc, getDoc, arrayRemove } from 'firebase/firestore'
 import { db } from '../config/firebase';
 import {
   createForegroundListenerInstaller,
+  isAndroidChrome,
   registerDeviceForPush,
   showForegroundNotification,
   type DevicePermission,
@@ -99,6 +100,7 @@ export async function getThisDevicePushEnvironment(): Promise<DevicePushEnvironm
     supported,
     permission: getDevicePermission(),
     isIOS: isIOSDevice(),
+    isAndroidChrome: isAndroidChrome(navigator.userAgent || ''),
     standalone: isStandaloneDisplay(),
   };
 }
