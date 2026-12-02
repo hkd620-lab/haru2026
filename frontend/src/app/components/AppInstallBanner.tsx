@@ -9,14 +9,23 @@ export function AppInstallBanner() {
   const bannerRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const root = document.documentElement;
-    const updateHeight = () => root.style.setProperty('--haru-install-banner-height', `${bannerRef.current?.getBoundingClientRect().height || 0}px`);
+    const updateHeight = () => {
+      const rect = bannerRef.current?.getBoundingClientRect();
+      const visibleHeight = rect ? Math.max(0, Math.min(rect.height, rect.bottom)) : 0;
+      root.style.setProperty('--haru-install-banner-height', `${visibleHeight}px`);
+    };
     updateHeight();
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(updateHeight) : null;
     if (bannerRef.current) observer?.observe(bannerRef.current);
     window.addEventListener('resize', updateHeight);
+    window.addEventListener('scroll', updateHeight, { passive: true });
+    let active = true;
+    document.fonts?.ready.then(() => { if (active) updateHeight(); });
     return () => {
+      active = false;
       observer?.disconnect();
       window.removeEventListener('resize', updateHeight);
+      window.removeEventListener('scroll', updateHeight);
       root.style.removeProperty('--haru-install-banner-height');
     };
   }, [installed, showGuide, installEvent, busy]);

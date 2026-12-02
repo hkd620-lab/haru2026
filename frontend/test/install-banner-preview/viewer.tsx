@@ -2,6 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
 import { AppInstallBanner } from '../../src/app/components/AppInstallBanner';
+import { PageHeaderActions } from '../../src/app/components/PageHeaderActions';
 import { MergeViewerPage } from '../../src/app/pages/MergeViewerPage';
 import '../../src/styles/index.css';
 
@@ -14,5 +15,9 @@ const entry = {
 };
 createRoot(document.getElementById('root')!).render(<>
   <AppInstallBanner />
-  <MemoryRouter initialEntries={[entry]}><MergeViewerPage /></MemoryRouter>
+  <MemoryRouter initialEntries={[entry]}><div className="min-h-screen">
+    {new URLSearchParams(window.location.search).has('actions')
+      ? <><PageHeaderActions /><p>공통 페이지 이동 버튼 배치 검증</p></>
+      : <MergeViewerPage />}
+  </div></MemoryRouter>
 </>);
