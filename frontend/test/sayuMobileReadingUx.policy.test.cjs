@@ -75,6 +75,11 @@ assert(
   'cancel and failed saves must preserve the reading and editing flow',
 );
 
+assert(
+  /\.sayu-modal-header\s*\{[^}]*padding-top:\s*calc\(16px \+ var\(--safe-area-top, 0px\)\)/.test(component),
+  'the full-screen record header must clear the mobile top safe area',
+);
+
 const header = component.slice(
   component.indexOf('className="sayu-modal-header"'),
   component.indexOf('{/* Tab Navigation */}'),

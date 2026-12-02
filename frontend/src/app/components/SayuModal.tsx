@@ -2286,6 +2286,11 @@ export function SayuModal({
           max-height: 100dvh !important;
           border-radius: 0 !important;
         }
+        .sayu-modal-header {
+          flex-shrink: 0;
+          padding: 16px 20px;
+          padding-top: calc(16px + var(--safe-area-top, 0px));
+        }
         .sayu-modal-content {
           padding: 16px !important;
           overscroll-behavior: contain;
@@ -2311,6 +2316,9 @@ export function SayuModal({
             height: auto;
             max-height: 90vh !important;
             border-radius: 12px !important;
+          }
+          .sayu-modal-header {
+            padding-top: 16px;
           }
           .sayu-modal-content {
             padding: 24px !important;
@@ -2354,7 +2362,6 @@ export function SayuModal({
           <div
             className="sayu-modal-header"
             style={{
-              padding: '16px 20px',
               borderBottom: '1px solid #e5e5e5',
               display: 'flex',
               alignItems: 'center',
