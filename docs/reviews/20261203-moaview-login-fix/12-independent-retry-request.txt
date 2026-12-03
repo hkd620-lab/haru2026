@@ -1,0 +1,21 @@
+허대표님이 CC사용량이해제됐다고말해같은계정으로재시도합니다. 구현에참여하지않은독립검토입니다. 파일수정·커밋·댓글·Slack전송금지. 읽기와검증만실행하세요.
+작업폴더 /Volumes/LaCie/Mac_작업/개발/haru2026-moaview-login-fix
+최종코드 cbfc0deb61fe113bda58b6f5ae1e84b55e61bff8. 현재HEADfb4ae131d910ff3d857536d1adb5743a801fa53b는그뒤docs/reviews/새파일2개추가뿐. base236498d1fd758a19a3731e0790ae3ba894d011de 대비코드전체검토.
+독립판정을 승인/수정후승인/재설계로명시하고작업규모·멈춤조건확인. 사용자는이번로그인연결수정/Hosting배포/폴드검색→앱→3모니터E2E를명시승인했으나CC검토생략은승인하지않았습니다.
+원래창(opener)이없는HARU설치PWA에서앱모드로그인을같은창확인→HARU기존Firebase계정검색으로연결. 네이티브모드에서새세션발급없음. origin/nonce검증·500자공개초안·사용자계정확인·검색동의/쿼터/권한보존검토. 정상독립사이트팝업은그대로. Functions/Rules/라우터/Flutter소스/AI모델변경없음.
+이전Codex지적: P2 취소가window.close에만의존하여일반탭에Continue가남음 https://github.com/hkd620-lab/haru2026/pull/478#discussion_r4780531526 . ffbdb336에서요청저장·렌더상태제거후검증된출처로복귀하도록수용수정했고같은창새hash요청도재검증. Codex실행2 ffbdb336 및실행3 cbfc0deb 모두무지적완료. docs/reviews의05~11에원문색인전부있음.
+최종테스트19pass+정책pass·HARU/독립빌드CSPpass: /private/tmp/moa-login-build-cbfc0deb.log . 실제Connect컴포넌트로컬UI: opener없는계속/가짜로그인후초안복원/취소후원출처복귀/같은창새요청확인. 운영E2E대신아님. 로컬fixture /private/tmp/moa-login-fixture (서버는종료됐으므로읽기자료로만이용).
+이전CLI검토실패원문(승인아님):
+Permission allow rule (/Users/heogyeongdae/Developer/HARU2026/.claude/settings.local.json): Bash(grep -rhoE "['\\"\\`]/[a-z][a-z0-9/-]*['\\"\\`]" pages/HomePageV2.tsx) has a wildcard before the rest of the command, so it also matches any options inserted at that position and approves them without a prompt. Replace that * with the exact value you mean, or only use * after the subcommand.
+You've hit your 5-hour limit · resets 5:40pm (Asia/Seoul) · out of usage credits
+
+이전질문전체:
+독립 CC 검토 요청. 파일 수정·커밋·PR 댓글·Slack 전송 금지. 읽기와 필요한 검증만 수행하세요.
+대상 작업폴더 /Volumes/LaCie/Mac_작업/개발/haru2026-moaview-login-fix
+대상 코드 HEAD 4443790411cfa214a20af87ef57d7918156574c6, base236498d1fd758a19a3731e0790ae3ba894d011de, PR478.
+사용자는 로그인 연결 오류 수정·배포·폴드 검색 결과 앱 복귀와 모니터3종 실제 재검증을 명시 요청했습니다.
+원인 재현: 폴드 Chrome standalone 로그인 → 설치 HARU PWA → opener없음 경고. 앱에서 시작한 경로만 opener없이 HARU 기존로그인과 검색 사용으로 수정. 승인된HARU 사용자계정만 쓰고 Functions/Rules/라우터/인증정책/쿼터/모델 변경없음. 기존 팝업·postMessage 일반독립주소 방식 유지.
+검토: source6files전체diff, 검증된origin/nonce/저장요청복원, 초안만500자공개값전달·자동검색없음·AI동의보존, 기존 일반모드회귀, 앱링크v/title외자격증명전달없음, 작은폰레이아웃, 사용자승인범위, 규모와멈춤조건. 승인/수정후승인/재설계를 명시하세요. 버그는재현근거·파일위치로 보고하세요.
+검증로그 /private/tmp/moa-login-tests.log 및 /private/tmp/moa-login-build.log. 테스트18pass+기존build검사1skip(빌드후재실행예정), 정책pass. 빌드진행상태는실제로그확인.
+이전단계CC 원문: https://github.com/hkd620-lab/haru2026/pull/476#issuecomment-7368187355 “결과: 발견 사항 없음. 병합을 막는 버그·보안 문제·데이터 손실 위험을 찾지 못했습니다.” 77e1b469에서5개파일검토했고UI회귀·Flutter팝업미확인권고. 실제폴드검사에서새문제발견하여이번별도수정.
+기장CLI의원래Native앱검토는3회모두quota실패(승인아님), 원문은기존docs/reviews/20261203-moaview-flutter/01,02,05,06에보존되어있습니다. 이번코드는웹로그인연결수정이며 Native앱승인과혼동하지마세요.
