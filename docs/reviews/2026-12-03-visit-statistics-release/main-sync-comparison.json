@@ -1,0 +1,32 @@
+{
+  "head": "d2800bfa86b346c2a338f8a899782caa4dfd3ea8",
+  "upstreamMain": "cf5ea69c16f4cf9d449f4a9b831b31d7ae56743f",
+  "featureFilesMatchReviewedE457debd": {
+    "frontend/src/app/App.tsx": true,
+    "frontend/src/app/components/VisitStatsNotice.tsx": true,
+    "frontend/src/app/components/VisitStatistics.tsx": true,
+    "frontend/src/app/components/VisitTracker.tsx": true,
+    "frontend/src/app/pages/PrivacyPage.tsx": true,
+    "frontend/src/app/pages/DevConsolePage.tsx": true,
+    "frontend/test/visitStatistics.browser.cjs": true,
+    "functions/src/accountDeletion.ts": true,
+    "functions/src/visitStats.ts": true,
+    "functions/src/visitStatsCore.ts": true,
+    "functions/src/visitStatsRetention.ts": true,
+    "functions/test/visitStats.emulator.test.cjs": true,
+    "functions/test/accountDeletionClassification.test.js": true,
+    "firestore.indexes.json": true
+  },
+  "indexDiff": "diff --git a/functions/src/index.ts b/functions/src/index.ts\nindex 9f1684b4..2bb59739 100644\n--- a/functions/src/index.ts\n+++ b/functions/src/index.ts\n@@ -14281,3 +14281,5 @@ export { aiLibraryClassification } from \"./aiLibraryClassificationCallable\";\n export { listAiLibraryReviews } from \"./aiLibraryReviews\";\n \n export { classifyNewAiLibraryLog } from \"./aiLibraryAutoTrigger\";\n+\n+export { recordServiceView, getVisitStatistics } from './visitStats';\n",
+  "deletionDiff": "diff --git a/functions/src/accountDeletion.ts b/functions/src/accountDeletion.ts\nindex 5746d298..57e18658 100644\n--- a/functions/src/accountDeletion.ts\n+++ b/functions/src/accountDeletion.ts\n@@ -5,6 +5,7 @@ import { getStorage } from 'firebase-admin/storage';\n import * as logger from 'firebase-functions/logger';\n import * as admin from 'firebase-admin';\n import { cancelSubscriptionForUid, revokeBillingKeyForWithdrawal, PORTONE_API_SECRET } from './subscriptionHelpers';\n+import { deleteVisitStatsForAccount } from './visitStatsRetention';\n import { CLASSIFICATION_PRIVATE_ROOT } from './aiLibraryClassificationStore';\n \n if (!admin.apps.length) {\n@@ -325,6 +326,9 @@ export const executeScheduledDeletion = onSchedule(\n         if (!claimed) continue;\n         completedSteps.push('deletion_claim');\n \n+        await deleteVisitStatsForAccount(uid, db);\n+        completedSteps.push('visit_stats_identifiers');\n+\n         // A missing root document can still have arbitrarily nested subcollections.\n         // Delete the entire owner tree, not just known plans/jobs or existing roots.\n         // Failure must retain Auth/users and reach the normal scheduled retry path.\n",
+  "preflightStoppedBeforeOperatingChanges": {
+    "project": "haru2026-8abb8",
+    "region": "asia-northeast3",
+    "beganAt": "2026-12-03T05:12:15.613942+00:00",
+    "sourceHead": "7c2850df3204447671c0397ef43a3bc43809dc60",
+    "reviewedCodeHead": "e457debd45b8bb6cccb92cc21fd161147ae8527b",
+    "status": "FAILED",
+    "errorType": "RuntimeError",
+    "safeError": "Command failed (1): git merge-base"
+  }
+}

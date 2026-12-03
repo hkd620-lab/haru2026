@@ -1,0 +1,6 @@
+{
+  "output": "Permission allow rule (/Users/heogyeongdae/Developer/HARU2026/.claude/settings.local.json): Bash(grep -rhoE \"['\\\\\"\\\\`]/[a-z][a-z0-9/-]*['\\\\\"\\\\`]\" pages/HomePageV2.tsx) has a wildcard before the rest of the command, so it also matches any options inserted at that position and approves them without a prompt. Replace that * with the exact value you mean, or only use * after the subcommand.\nYou've hit your 5-hour limit · resets 5:40pm (Asia/Seoul) · out of usage credits\n",
+  "status": "BLOCKED_USAGE_LIMIT",
+  "reviewed": false,
+  "targetHead": "d2800bfa86b346c2a338f8a899782caa4dfd3ea8"
+}
