@@ -2649,3 +2649,43 @@ test('만족과 불만족은 서로 바꿔 쓰지 않는다', async () => {
   const output = '결과는 다소 불만족스러웠다.';
   assert.equal((await strongResult(source, output)).text, output);
 });
+
+
+test('모든 일반 기록 형식은 같은 모델·한 번 호출로 거친 입력 복원 지시를 받는다', async () => {
+  for (const format of ['diary', 'essay', 'travel', 'garden', 'pet', 'child', 'work', 'memo', 'mission', 'report', 'reading']) {
+    for (const mode of ['BASIC', 'PREMIUM']) {
+      const f = fixture({ polishText: '회의 자료를 검토했다. 승인은 아직 나지 않았다.' });
+      await f.request({ text: '[원문 시작]\n회의자료 검토햇음 승인 아직안남\n[원문 끝]', format, mode, strength: 'STRONG', strengthProfile: format === 'diary' ? 'diary-source-only' : 'expanded', includeAiComment: false });
+      const calls = f.calls.filter(c => c.purpose === 'sayuPolishBasic' || c.purpose === 'sayuPolish');
+      assert.equal(calls.length, 1, format);
+      assert.equal(calls[0].purpose, mode === 'BASIC' ? 'sayuPolishBasic' : 'sayuPolish');
+      assert.match(calls[0].systemInstruction, /거친 입력의 뜻 복원/);
+      assert.match(calls[0].systemInstruction, /확실히 고칠 부분은 고치고 애매한 부분만 보존/);
+      assert.match(calls[0].systemInstruction, /수량·금액·날짜·단위·약 복용량/);
+      assert.match(calls[0].systemInstruction, /안\/못\/아직/);
+    }
+  }
+});
+
+test('거친 일기의 명확한 표기 복원은 결과에 반영되고 수량·부정은 보존한다', async () => {
+  const edited = '어제 시장에 갔다. 사과 3개를 샀고 집에 와서는 먹지 못했다.';
+  const f = fixture({ polishText: edited });
+  const r = await f.request({ text: '[원문 시작]\n어제 시장갓다 사과 3개삿음 집와서 못먹음\n[원문 끝]', format: 'diary', mode: 'BASIC', strength: 'STRONG', strengthProfile: 'diary-source-only', includeAiComment: false });
+  assert.equal(r.text, edited);
+  assert.equal(r.originalPreserved, undefined);
+});
+
+
+test('붙여 쓴 부정은 복원을 허용하되 부정 반전과 무관한 명사는 구분한다', async () => {
+  const checks = [
+    ['어제 못먹음', '어제 먹지 못했다.', true],
+    ['승인 아직안남', '승인은 아직 나지 않았다.', true],
+    ['숙소엔 아직못갓어요', '숙소에는 아직 가지 못했어요.', true],
+    ['안내문을 읽었다.', '안내문을 읽지 않았다.', false],
+    ['못질을 했다.', '못질을 하지 못했다.', false],
+    ['어제 못먹음', '어제 먹었다.', false],
+    ['승인 아직안남', '승인이 났다.', false],
+  ];
+  const tools = new vm.Script(ts.transpileModule([fn('dateNegationMarks'), fn('changesDateOrNegation'), 'changesDateOrNegation;'].join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2019 } }).outputText).runInNewContext({});
+  for (const [original, edited, allowed] of checks) assert.equal(tools(edited, original), !allowed, original);
+});
