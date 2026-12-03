@@ -1783,13 +1783,13 @@ export function SayuModal({
         return;
       }
       const polishContentFunc = httpsCallable(functions, 'polishContent');
-      const expressiveStrong = strength === 'STRONG' && ['diary', 'essay', 'travel'].includes(formatKey);
+      const expressiveStrong = strength === 'STRONG' && formatKey === 'essay';
       const result = await polishContentFunc({
-        text: `다음은 "${format || formatKey}" 형식으로 작성된 기록입니다. ${expressiveStrong ? '원문에 있는 내용만 완결된 문장으로 풀고 어휘·문장 연결·문단으로 풍성하게 표현해 주세요. 원문에 없는 관찰·감정·행동·분위기·해석은 추측이나 가능성으로도 덧붙이지 마세요.' : '원문의 사실과 감정을 지키며 다듬어주세요.'}\n\n[원문 시작]\n${draftSource}\n[원문 끝]`,
+        text: `다음은 "${format || formatKey}" 형식으로 작성된 기록입니다. ${expressiveStrong ? '원문의 사건·인물·핵심 뜻을 유지하며 창작 수준 5 중 3으로 표현과 전개를 보완해 주세요. 새 사실은 만들지 마세요.' : '원문의 사실과 감정을 지키며 다듬어주세요.'}\n\n[원문 시작]\n${draftSource}\n[원문 끝]`,
         format: formatKey,
         mode: 'PREMIUM',
         strength,
-        strengthProfile: formatKey === 'diary' ? 'diary-source-only' : 'expanded',
+        strengthProfile: formatKey === 'essay' && strength === 'STRONG' ? 'essay-3of5' : 'restore-v1',
         includeAiComment: false,
       });
       if (repolishRequestRef.current !== request) return;
@@ -2540,6 +2540,7 @@ export function SayuModal({
                     </button>
                   ) : (
                     <PolishStrengthSelect
+                      essay={formatKey === 'essay'}
                       disabled={isSaving || isSavingOriginal || isRefining}
                       onChange={handlePolishPreview}
                     />
@@ -3461,6 +3462,7 @@ export function SayuModal({
                   </button>
                 ) : (
                   <PolishStrengthSelect
+                    essay={formatKey === 'essay'}
                     disabled={isSaving || isSavingOriginal || isRefining}
                     onChange={handlePolishPreview}
                   />
