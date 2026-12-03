@@ -1,0 +1,9 @@
+{
+  "completedAtRecorded": "2026-12-03T06:27:09.371471+00:00",
+  "sourceHead": "cbfc0deb61fe113bda58b6f5ae1e84b55e61bff8",
+  "reviewedHead": "fb4ae131d910ff3d857536d1adb5743a801fa53b",
+  "result": "승인",
+  "reviewer": "Claude Code CLI separate read-only session",
+  "request": "12-independent-retry-request.txt",
+  "resultFile": "14-independent-retry-result.txt"
+}

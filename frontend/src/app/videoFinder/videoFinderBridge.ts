@@ -49,18 +49,45 @@ export function createNonce(cryptoLike: Pick<Crypto, 'getRandomValues'> = global
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export function buildConnectUrl(haruOrigin: string, nonce: string, standaloneOrigin: string): string {
+export function buildConnectUrl(haruOrigin: string, nonce: string, standaloneOrigin: string, nativeSearch?: { draft: string }): string {
   const hash = new URLSearchParams({ nonce, origin: standaloneOrigin });
+  if (nativeSearch) {
+    hash.set('player', 'harumoaview');
+    hash.set('draft', cleanNativeDraft(nativeSearch.draft));
+  }
   return `${haruOrigin}${VIDEO_FINDER_CONNECT_PATH}#${hash.toString()}`;
 }
 
-export type ConnectRequest = { nonce: string; origin: string };
+export type ConnectRequest = { nonce: string; origin: string; player?: 'harumoaview'; draft?: string };
+
+function cleanNativeDraft(value: string): string {
+  return Array.from(value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim()).slice(0, 500).join('');
+}
+
+// The native player uses HARU's existing signed-in search. No session transfer or opener is needed.
+export function nativeSearchPath(draft: string): string {
+  return `/video-finder?${new URLSearchParams({ player: 'harumoaview', draft: cleanNativeDraft(draft) })}`;
+}
+
+export function restoreConnectRequest(stored: unknown, allowedOrigins: string[]): ConnectRequest | null {
+  if (!stored || typeof stored !== 'object') return null;
+  const value = stored as Partial<ConnectRequest>;
+  const params = new URLSearchParams({ nonce: String(value.nonce || ''), origin: String(value.origin || '') });
+  if (value.player === 'harumoaview') {
+    params.set('player', value.player);
+    params.set('draft', typeof value.draft === 'string' ? value.draft : '');
+  }
+  return parseConnectRequest(params.toString(), allowedOrigins);
+}
 
 export function parseConnectRequest(hash: string, allowedOrigins: string[]): ConnectRequest | null {
   const params = new URLSearchParams(hash.replace(/^#/, ''));
   const nonce = params.get('nonce');
   const origin = params.get('origin');
   if (!isValidNonce(nonce) || !origin || !allowedOrigins.includes(origin)) return null;
+  if (params.get('player') === 'harumoaview') {
+    return { nonce, origin, player: 'harumoaview', draft: cleanNativeDraft(params.get('draft') || '') };
+  }
   return { nonce, origin };
 }
 

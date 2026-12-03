@@ -1,0 +1,41 @@
+Permission allow rule (/Users/heogyeongdae/Developer/HARU2026/.claude/settings.local.json): Bash(grep -rhoE "['\\"\\`]/[a-z][a-z0-9/-]*['\\"\\`]" pages/HomePageV2.tsx) has a wildcard before the rest of the command, so it also matches any options inserted at that position and approves them without a prompt. Replace that * with the exact value you mean, or only use * after the subcommand.
+## 독립 판정: **승인**
+
+조건 없이 승인합니다. 병합을 막는 버그·보안 문제·데이터 손실 위험은 없습니다. 아래 P3 3건은 참고용이며 병합 전에 고칠 필요는 없습니다. 파일 수정·커밋·댓글·Slack 전송은 하지 않았고, 코드 읽기와 기존 로그 확인만 했습니다.
+
+### 확인한 범위
+- 위치: `/Volumes/LaCie/Mac_작업/개발/haru2026-moaview-login-fix`, 브랜치 `fix/moaview-login-fold-20261203`. 아직 커밋하지 않은 파일은 docs/reviews 12·13번 파일과 `node_modules`뿐입니다.
+- `236498d1..cbfc0deb`에서 바뀐 코드는 5개 파일입니다: `VideoFinderConnectPage.tsx`, `VideoFinderPage.tsx`, `videoFinderBridge.ts`, `video-finder-standalone/main.tsx`, 테스트 파일. 여기에 `docs/moaview-flutter-handoff.md` 문서 1개가 더 있습니다.
+- `cbfc0deb..fb4ae131`은 `docs/reviews/` 아래 새 파일 2개(10, 11번)만 추가합니다. 코드 변경은 없습니다.
+- `App.tsx`의 라우터, Functions, Rules, Flutter 소스, AI 모델은 바뀌지 않았습니다.
+
+### 검토 항목별 결과
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| origin/nonce 검증 | 문제 없음 | `parseConnectRequest`가 허용 목록 origin과 올바른 nonce를 먼저 확인합니다. 저장된 요청을 되살릴 때도 `restoreConnectRequest`가 같은 검사를 거칩니다(`videoFinderBridge.ts:72-91`). |
+| 취소 후 이동 | 문제 없음, 외부 주소로 보낼 수 없음 | `cancel`은 이미 검증된 `request.origin`으로만 돌아갑니다(`VideoFinderConnectPage.tsx:93-103`). 일반 탭에서 취소 후 계속 버튼이 남던 이전 P2 지적은 해결됐습니다. |
+| 앱 모드에서 새 세션 발급 | 없음 | `send`는 앱 모드일 때 저장된 요청을 지우고 `navigate`만 한 뒤 끝납니다. `createStandaloneSession`과 postMessage 앞에서 빠져나갑니다(`:69-73`). |
+| 사용자 계정 확인 | 유지 | 앱 모드 계속 버튼은 로그인 상태에서만 보이고, 계정 이름을 표시합니다(`:124-143`). `/video-finder`는 그대로 `SignedInRoute`가 지킵니다(`App.tsx:257`). |
+| 500자 공개 초안 | 문제 없음 | `cleanNativeDraft`가 제어문자를 지우고 500자로 자릅니다. 이동 주소에는 `draft`와 `player`만 들어가고 `q`는 없으므로 자동 검색이 일어나지 않습니다. |
+| 검색 동의·쿼터·권한 | 유지 | `searchAiConsentFor`가 매번 `null`로 시작하고, 동의하지 않으면 제출 버튼이 막힙니다(`VideoFinderScreen.tsx:354, 514, 762`). 쿼터와 권한은 기존 HARU Firebase 경로를 그대로 씁니다. |
+| 일반 독립 사이트 팝업 | 유지 | `player=harumoaview`가 아닐 때는 기존 `window.open`, nonce 확인, postMessage 흐름 그대로입니다(`main.tsx:72-90`). |
+| HARU 일반 진입 | 유지 | `nativePlayback`은 `?player=harumoaview`일 때만 켜집니다(`VideoFinderPage.tsx`). |
+| 같은 창에서 새 요청이 들어올 때 | 문제 없음 | `location.hash`가 바뀌면 요청을 다시 읽고 화면 상태를 초기화합니다. 처음 열 때는 hash가 지워진 뒤라 그냥 넘어가므로 중복 처리도 없습니다. |
+| 로그인 후 다시 들어올 때 | 문제 없음 | 로그인 후 돌아올 주소 저장과 sessionStorage 복원이 함께 동작합니다. hash가 없으면 저장된 요청을 그대로 씁니다. |
+
+### 참고 사항 (P3, 병합 전 수정 불필요)
+1. **앱 모드에서는 nonce를 실제로 대조하지 않습니다.** 형식만 검사합니다. 그래서 누군가 connect 주소를 직접 만들면 초안이 채워진 검색 화면으로 갈 수 있습니다. 하지만 `/video-finder?player=harumoaview&draft=…`를 직접 여는 것과 효과가 같고, 세션이나 비밀값도 오가지 않으므로 새로운 위험은 아닙니다.
+2. **제어문자 테스트가 실제로는 제어문자를 넣지 않습니다.** `videoFinder.test.mjs` 마지막 줄의 `'\\n'`은 줄바꿈이 아니라 백슬래시와 n 두 글자입니다. 정리 기능이 동작하지 않는다는 뜻은 아니고, 줄바꿈 제거 검사가 빠져 있다는 뜻입니다. 나중에 `'\n'`으로 고치는 정도면 됩니다.
+3. **주소로 직접 들어온 초안은 제어문자를 지우지 않습니다.** `moaviewDraft`(`moaviewPlayback.ts`)는 자르기만 합니다. 이번 연결 경로는 `nativeSearchPath`에서 이미 정리하고, React 입력칸에 들어가므로 XSS 위험은 없습니다.
+
+### 검증 상태
+- `/private/tmp/moa-login-build-cbfc0deb.log`: 테스트 19개 통과, 건너뜀 0, 정책 통과. HARU 빌드와 독립 사이트 빌드(CSP 검사 포함)도 로그상 통과입니다. 저는 다시 실행하지 않고 로그로만 확인했습니다.
+- 로컬 화면 검사 기록(09, 11번)에 원래 창 없이 계속하기, 로그인 후 초안 복원, 취소 후 원래 사이트 복귀, 같은 창 새 요청이 모두 확인돼 있습니다. 다만 가짜 계정을 쓴 fixture 검사라서 운영 E2E를 대신하지는 않습니다.
+
+### 작업 규모와 멈춤 조건
+- **규모: 중규모.** 컴포넌트와 연결 로직만 고쳤고, 라우터 변경이나 새 기능이 없으므로 대규모가 아닙니다.
+- **멈춤 조건: 해당 없음.** AI 모델 변경이 없고, 커밋 메시지 4개가 실제 변경과 맞으며, 홈화면·라우터·새 기능 변경도 없습니다.
+- 운영 E2E가 아직 남아 있습니다: 폴드에서 Chrome으로 로그인 → 설치된 HARU PWA → 검색 → 「하루모아뷰에서 재생」으로 앱 복귀 → 모니터 3종. 특히 `harumoaview://` 링크가 HARU PWA 안에서 앱을 실제로 여는지는 코드로 확인할 수 없어서 이 E2E에서 꼭 봐야 합니다.
+
+**Slack 기록용 확정 요약:** PR478 독립 CC 재검토(cbfc0deb, base 236498d1) 결과 **승인**. 버그·보안 문제·데이터 손실 위험 없음. 참고 P3 3건(앱 모드 nonce 미대조, 테스트의 `'\\n'`, 직접 주소 초안의 제어문자 미제거)은 병합 전 수정 불필요. 중규모, 멈춤 조건 없음. 운영 폴드 E2E와 모니터 3종 검증은 남아 있음.

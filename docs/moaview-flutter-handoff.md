@@ -6,4 +6,4 @@
 
 검색 결과·보관함에 앱 복귀 링크를 제공한다. 대상은 고정 스킴 `harumoaview://play`, 매개변수는 검증한 YouTube ID `v`와 공개 제목 `title`뿐이다. HARU/Firebase/전용 세션 토큰은 포함하지 않는다. 앱이 없는 일반 검색에는 이 버튼을 표시하지 않는다.
 
-HARU 원본 페이지에서는 기본값 false라 기존 동작을 유지한다. Functions·Firestore·Rules·쿼터·모델은 변경하지 않는다. 배포는 Hosting 두 대상만 해당한다.
+하루모아뷰에서 연 독립 주소의 로그인 버튼은 새 팝업 대신 HARU의 기존 연결 확인 화면으로 이동한다. Android가 설치된 HARU PWA로 열어 원래 창 연결이 없어도, 사용자 계정 확인 후 HARU 안의 영상찾기로 이어진다. 초안과 player 표식만 복원하며 전용 세션 발급·전송은 이 경로에서 하지 않는다. 로그인 전후 연결 요청은 기존의 검증된 sessionStorage 복원을 사용한다. HARU 원본 페이지도 player=harumoaview일 때만 앱 복귀 버튼을 표시하고 일반 진입은 기존 동작을 유지한다. Functions·Firestore·Rules·쿼터·모델은 변경하지 않는다. 배포는 Hosting 두 대상만 해당한다.
