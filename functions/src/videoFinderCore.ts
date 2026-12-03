@@ -662,6 +662,50 @@ export function filterAndSortVideos(videos: VideoMeta[], filters: SearchFilters,
   return out;
 }
 
+// Candidate retrieval aid only. Word overlap is never proof that a video satisfies a request.
+type RelevanceCandidate = { title: string; description: string; channel?: string };
+const STOP = new Set(['영상', '영상의', '동영상', '내용', '관련', '대한', '있는', '하는', '찾아줘', '찾아주세요', '보여줘', '추천', '추천해줘', '작품', '노래', '작곡가', '가수', '연주자', 'the', 'a', 'an', 'of', 'for', 'with', 'video', 'find', 'please']);
+const normalize = (text: string) => text.normalize('NFKC').toLocaleLowerCase('en-US');
+export function relevanceTerms(query: string): string[] {
+  // Exclusions/operators must keep YouTube's semantics; do not reinterpret them as positive terms.
+  const positive = query.replace(/(?:^|\s)-(?:"[^"]*"|\S+)/gu, ' ');
+  return [...new Set((normalize(positive).match(/[\p{L}\p{N}]+/gu) ?? [])
+    .map(word => /[가-힣]{3,}/u.test(word) ? word.replace(/(?:에게|에서|으로|께서|처럼|의|를|을|은|는)$/u, '') : word)
+    .filter(word => word.length >= 2 && !STOP.has(word)))].slice(0, 32);
+}
+export function metadataRelevance(query: string, video: RelevanceCandidate): number {
+  const terms = relevanceTerms(query);
+  if (!terms.length) return 0;
+  const title = normalize(video.title), description = normalize(video.description), channel = normalize(video.channel ?? '');
+  const covered = terms.filter(term => title.includes(term) || description.includes(term)).length;
+  return covered / terms.length * 100 + terms.reduce((score, term) => score
+    + (title.includes(term) ? 3 : description.includes(term) ? 1 : 0) + (channel.includes(term) ? 0.25 : 0), 0);
+}
+export function metadataEvidence(query: string, description: string, limit = 360): string {
+  const text = description.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+  if (text.length <= limit) return text;
+  const terms = relevanceTerms(query);
+  const windows = Array.from({ length: Math.ceil(text.length / 120) }, (_, index) => {
+    const start = Math.max(0, index * 120 - 30), value = text.slice(start, start + 180);
+    return { start, value, score: terms.filter(term => normalize(value).includes(term)).length };
+  }).sort((a, b) => b.score - a.score || a.start - b.start);
+  if (!windows[0]?.score) {
+    const half = Math.floor((limit - 3) / 2);
+    return `${text.slice(0, half)} … ${text.slice(-half)}`;
+  }
+  const selected = [windows[0]];
+  const second = windows.find(window => window.score > 0 && Math.abs(window.start - selected[0].start) >= 180);
+  if (second) selected.push(second);
+  const perWindow = Math.floor((limit - (selected.length - 1) * 3) / selected.length);
+  return selected.sort((a, b) => a.start - b.start).map(window => {
+    const positions = terms.map(term => window.value.toLocaleLowerCase('en-US').indexOf(term)).filter(index => index >= 0);
+    const first = positions.length ? Math.min(...positions) : 0;
+    const start = Math.max(0, Math.min(first - 20, window.value.length - perWindow));
+    return window.value.slice(start, start + perWindow);
+  }).join(' … ');
+}
+
+
 export function historyIdFor(filters: SearchFilters): string {
   return createHash('sha256').update(JSON.stringify([
     filters.query.toLowerCase(), filters.category, filters.minSubscribers, filters.period,
@@ -906,7 +950,7 @@ export interface VideoFinderStore {
 
 export interface YouTubeClient {
   search(params: Record<string, string>): Promise<SearchResponse>;
-  videoDetails(videoIds: string[], scope?: VideoSearchScope, candidates?: readonly SearchCandidate[], includeFullDescription?: boolean): Promise<Record<string, VideoMeta>>;
+  videoDetails(videoIds: string[], scope?: VideoSearchScope, candidates?: readonly SearchCandidate[], includeFullDescription?: boolean, requirePlayable?: boolean): Promise<Record<string, VideoMeta>>;
 }
 
 export type VideoFinderDeps = {
@@ -1060,12 +1104,14 @@ export function createVideoFinderService(deps: VideoFinderDeps) {
 
     const lookup = async (videoIds: string[]) => {
       const retainedScope = judgeSearch && scope === 'chanson-english-subtitles' ? undefined : scope;
-      const details = videoIds.length ? await youtube.videoDetails(videoIds, retainedScope, broadChanson ? candidates : undefined, Boolean(judgeSearch)) : {};
+      const details = videoIds.length ? await youtube.videoDetails(videoIds, retainedScope, broadChanson ? candidates : undefined, true, Boolean(judgeSearch)) : {};
       return videoIds.map((id) => details[id]).filter(Boolean) as VideoMeta[];
     };
     let matched = await lookup(ids);
+    const retrievalQuery = [filters.query, intent?.query, intent?.movieTitle].filter(Boolean).join(' ');
     let judgmentNotice = '';
-    let priority: ((a: VideoMeta, b: VideoMeta) => number) | undefined;
+    let priority: ((a: VideoMeta, b: VideoMeta) => number) | undefined = filters.sort === 'relevance' && !scope && !hasSearchOperators(filters.query)
+      ? (a, b) => metadataRelevance(retrievalQuery, b) - metadataRelevance(retrievalQuery, a) : undefined;
     if (judgeSearch) {
       const captionCondition = englishCaptionCondition(filters.query);
       const englishRequired = captionCondition !== undefined;
@@ -1118,8 +1164,9 @@ export function createVideoFinderService(deps: VideoFinderDeps) {
       const eligibleVideos = matched.filter(eligible);
       const knownReferences = eligibleVideos.filter(classifyReference);
       const otherCandidates = eligibleVideos.filter((video) => !classifyReference(video));
-      if (englishRequired) otherCandidates.sort((a, b) =>
-        Number(captionStatus(b) === 'evidence') - Number(captionStatus(a) === 'evidence'));
+      otherCandidates.sort((a, b) =>
+        Number(captionStatus(b) === 'evidence') - Number(captionStatus(a) === 'evidence')
+        || (hasSearchOperators(filters.query) ? 0 : metadataRelevance(retrievalQuery, b) - metadataRelevance(retrievalQuery, a)));
       const shortlist = knownReferences.concat(otherCandidates).slice(0, SEARCH_JUDGE_LIMIT);
       const verifiedMetadataCount = matched.length;
       try {
@@ -1144,7 +1191,9 @@ export function createVideoFinderService(deps: VideoFinderDeps) {
             : /배경음악|영화\s*음악|촬영|풍경|\b(?:cinematography|soundtrack|film score|scenery)\b/iu;
           const marked = [video.title, video.description].find((part) => pattern.test(part));
           const offset = marked ? Math.max(0, marked.search(pattern) - 70) : 0;
-          const searchEvidence = marked?.slice(offset, offset + 200);
+          const excerpt = metadataEvidence(retrievalQuery, video.description || video.title, 200);
+          const searchEvidence = englishRequired && marked ? marked.slice(offset, offset + 200)
+            : relevanceTerms(retrievalQuery).some(term => normalize(excerpt).includes(term)) ? excerpt : undefined;
           return [{ ...video, description: cleanText(video.description, 300), searchNeedsReview, ...(searchEvidence ? { searchEvidence } : {}) }];
         });
         priority = (a, b) =>
@@ -1164,7 +1213,7 @@ export function createVideoFinderService(deps: VideoFinderDeps) {
       }
       nextToken = null;
     }
-    const videos = filterAndSortVideos(matched, filters, priority);
+    const videos = filterAndSortVideos(matched, filters, priority).map(video => ({ ...video, description: video.description.length > 300 ? cleanText(video.description, 300) : video.description }));
     if (judgeSearch && filters.sort === 'likeCount' && matched.length && !videos.length) {
       judgmentNotice = '검색 후보에 공개 좋아요 수가 없어 좋아요 순위에 표시할 수 없어요. ';
     }
@@ -2062,6 +2111,7 @@ export function createGeminiVideoClient(opts: { apiKey: string; fetch?: GeminiFe
           '예: 꿈 속에 들어가 기업 후계자에게 생각을 심는 영화 → {"matchedClues":["꿈에 들어가 의식에 접근","기업 후계자의 머릿속에 생각을 심는 임무"],"movieTitle":"인셉션","query":"인셉션 영화","recentDays":0}',
           '두 단서를 확인할 수 없거나 여러 작품을 찾는 요청이면 matchedClues는 빈 배열, movieTitle은 빈 문자열로 두고 원문의 특징적인 단서를 query에 보존합니다. 입력과 무관한 주제나 실제로 없는 제목을 추가하지 않습니다.',
           '일반 검색에서 불확실한 고유명사는 추측해 바꾸지 않습니다. 일수로 바꿀 수 없는 날짜는 query에 남깁니다.',
+          '제목이 다르게 등록된 영상도 찾도록 제목·부제·공식 원제·내용의 핵심 사건을 고려하되, 동명 작품은 창작자·인물·시대·연도·작품 종류로 구분합니다. 음악은 작곡가·작사가·가수·연주자의 역할을 서로 바꾸지 않습니다. 요청의 인물 이름과 필수 조건·제외 조건을 검색어에서 빼지 않습니다. 동의어나 별칭은 확실히 같은 대상을 가리킬 때만 사용하고, 추측한 제목이나 인물을 추가하지 않습니다.',
           '조건을 만족하는 노래나 작품을 추천해 달라는 요청이면 candidates에 아는 실제 작품을 최대 세 개까지 [원제, 가수 또는 창작자] 쌍으로 제안합니다. 영어 자막 샹송 요청에는 프랑스어 샹송의 원제와 가수를 쓰고 영상 URL이나 자막 유무를 추측하지 않습니다. 특정 제목을 이미 요청했거나 확신이 없으면 candidates를 생략합니다.',
           '칸초네·칸소네·깐소네는 이탈리아 노래 canzone을 뜻할 수 있습니다. 영화에 관한 요청은 작품 추천, 영화의 OST 영상, 일반 촬영 팁을 서로 바꾸지 않습니다.',
           'query에는 검색어만 160자 이내로 쓰고, 명시한 제외 조건은 -용어 형식으로 적습니다. 명시적인 최근 기간만 recentDays(1~365)로 바꾸고 해당 표현을 query에서 뺍니다. 기간을 특정하지 않았으면 0입니다.',
