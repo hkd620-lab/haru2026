@@ -10,6 +10,8 @@ import {
   VIDEO_FINDER_CONNECT_STORAGE_KEY,
   buildSessionMessage,
   parseConnectRequest,
+  restoreConnectRequest,
+  nativeSearchPath,
   resolveAllowedStandaloneOrigins,
   type ConnectRequest,
 } from '../videoFinder/videoFinderBridge';
@@ -27,10 +29,7 @@ function readRequest(): ConnectRequest | null {
   }
   try {
     const stored = JSON.parse(window.sessionStorage.getItem(VIDEO_FINDER_CONNECT_STORAGE_KEY) || 'null');
-    if (stored && typeof stored === 'object') {
-      const params = new URLSearchParams({ nonce: String(stored.nonce || ''), origin: String(stored.origin || '') });
-      return parseConnectRequest(params.toString(), allowedOrigins);
-    }
+    return restoreConnectRequest(stored, allowedOrigins);
   } catch {
     // 저장된 요청이 없거나 손상됐으면 처음부터 다시 연다.
   }
@@ -58,6 +57,11 @@ export function VideoFinderConnectPage() {
 
   const send = async () => {
     if (!request) return;
+    if (request.player === 'harumoaview') {
+      clearRequest();
+      navigate(nativeSearchPath(request.draft || ''), { replace: true });
+      return;
+    }
     const opener = window.opener as Window | null;
     if (!opener || opener.closed) {
       setState('noOpener');
@@ -110,7 +114,9 @@ export function VideoFinderConnectPage() {
   return shell(
     <>
       <p className="mt-4 text-lg leading-8">
-        <strong>{accountLabel}</strong> 계정으로 <strong>{new URL(request.origin).host}</strong>의 내 영상 찾기에 들어갑니다. 같은 보관함과 메모를 보게 돼요.
+        <strong>{accountLabel}</strong> 계정으로 {request.player === 'harumoaview'
+          ? '하루모아뷰에서 볼 영상을 찾습니다. 검색 결과에서 앱으로 돌아갈 수 있어요.'
+          : <><strong>{new URL(request.origin).host}</strong>의 내 영상 찾기에 들어갑니다. 같은 보관함과 메모를 보게 돼요.</>}
       </p>
       <p className="mt-2 text-base leading-7 text-[#46524a]">내가 연 창이 아니라면 ‘취소’를 눌러 주세요.</p>
       {state === 'sent' && <p role="status" className="mt-4 text-lg font-semibold text-[#285843]">연결했어요. 이 창은 곧 닫혀요.</p>}

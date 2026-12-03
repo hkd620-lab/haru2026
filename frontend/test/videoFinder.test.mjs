@@ -8,7 +8,7 @@ import {
 } from '../src/app/videoFinder/videoFinderModel.ts';
 import {
   HARU_PRIMARY_ORIGIN, VIDEO_FINDER_SESSION_MESSAGE, VIDEO_FINDER_STANDALONE_ORIGIN, acceptSessionMessage,
-  buildConnectUrl, buildSessionMessage, createNonce, isHttpsOrigin, isStandaloneSession, parseConnectRequest,
+  buildConnectUrl, buildSessionMessage, createNonce, nativeSearchPath, restoreConnectRequest, isHttpsOrigin, isStandaloneSession, parseConnectRequest,
   resolveAllowedStandaloneOrigins, resolveHaruOrigin,
 } from '../src/app/videoFinder/videoFinderBridge.ts';
 import {
@@ -299,4 +299,26 @@ test('하루모아뷰 복귀에는 검증한 공개 영상 ID·제목만 포함�
   assert.equal(withMoaviewPlayer('/saved', true), '/saved?player=harumoaview');
   assert.equal(withMoaviewPlayer('/?q=test', true), '/?q=test&player=harumoaview');
   assert.equal(withMoaviewPlayer('/saved', false), '/saved');
+});
+
+
+test('하루모아뷰 로그인은 원래 창이 없어도 검증한 공개 검색 초안과 앱 표식을 복원한다', () => {
+  const nonce = 'ab'.repeat(16);
+  const allowed = [VIDEO_FINDER_STANDALONE_ORIGIN];
+  const url = new URL(buildConnectUrl(HARU_PRIMARY_ORIGIN, nonce, VIDEO_FINDER_STANDALONE_ORIGIN, { draft: '밀양강 오딧세이 주제곡 양지' }));
+  const request = parseConnectRequest(url.hash, allowed);
+  assert.deepEqual(request, { nonce, origin: VIDEO_FINDER_STANDALONE_ORIGIN, player: 'harumoaview', draft: '밀양강 오딧세이 주제곡 양지' });
+  assert.deepEqual(restoreConnectRequest(JSON.parse(JSON.stringify(request)), allowed), request);
+  const target = new URL(nativeSearchPath(request.draft), HARU_PRIMARY_ORIGIN);
+  assert.equal(target.origin, HARU_PRIMARY_ORIGIN);
+  assert.equal(target.pathname, '/video-finder');
+  assert.deepEqual([...target.searchParams.keys()].sort(), ['draft', 'player']);
+  assert.equal(target.searchParams.get('draft'), request.draft);
+  assert.equal(target.searchParams.get('player'), 'harumoaview');
+  assert.equal(target.searchParams.has('q'), false, '초안 복원은 자동 검색이 아니다');
+  assert.equal(restoreConnectRequest({ ...request, origin: 'https://evil.example' }, allowed), null);
+  assert.equal(restoreConnectRequest({ ...request, nonce: 'short' }, allowed), null);
+  const longDraft = '🎵'.repeat(600);
+  assert.equal(Array.from(new URL(nativeSearchPath(longDraft), HARU_PRIMARY_ORIGIN).searchParams.get('draft')).length, 500);
+  assert.equal(new URL(nativeSearchPath(' https://evil.example/\\n '), HARU_PRIMARY_ORIGIN).pathname, '/video-finder');
 });

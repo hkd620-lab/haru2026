@@ -15,6 +15,7 @@ import {
   type StandaloneSession,
 } from '../app/videoFinder/videoFinderBridge';
 import { createStandaloneCaller, createStandaloneClient, isUnauthenticated, standaloneEndpoint } from './standaloneClient';
+import { moaviewDraft } from '../app/videoFinder/moaviewPlayback';
 import '../styles/index.css';
 
 const HARU_ORIGIN = resolveHaruOrigin(import.meta.env.VITE_VIDEO_FINDER_HARU_ORIGIN);
@@ -70,6 +71,12 @@ function StandaloneSignIn({ onSession, notice }: { onSession: (s: StandaloneSess
 
   const start = () => {
     const nonce = createNonce();
+    if (new URLSearchParams(window.location.search).get('player') === 'harumoaview') {
+      // Android may open HARU in its installed PWA, which has no window.opener.
+      // Keep the public draft and use HARU's existing login in the same navigation.
+      window.location.assign(buildConnectUrl(HARU_ORIGIN, nonce, window.location.origin, { draft: moaviewDraft(window.location.search) }));
+      return;
+    }
     const popup = window.open(buildConnectUrl(HARU_ORIGIN, nonce, window.location.origin), 'haruVideoFinderConnect', 'popup,width=480,height=720');
     if (!popup) {
       setStatus('error');
