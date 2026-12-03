@@ -1,4 +1,4 @@
-import { buildRestorationPrompt, isRestorationSafe, essayReflection } from './polishRestoration';
+import { buildRestorationPrompt, isRestorationSafe, essayReflection, POLISH_RELATIONSHIPS } from './polishRestoration';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onRequest } from 'firebase-functions/v2/https';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
@@ -2597,7 +2597,7 @@ function addsUngroundedSpecifics(text: string, source: string): boolean {
 
 function protectPolishActorParagraphs(source: string) {
   // 행위자가 드러난 대목은 모델이 주체나 행동을 바꾸지 못하게 원문으로 되돌린다.
-  const relationship = '아내|남편|배우자|와이프|집사람|부인(?!했|한|하|해)|어머니|아버지|엄마|아빠|부모님|아들|딸|아이|자녀|손자|손녀|할머니|할아버지|이모|삼촌|누나|언니|오빠|형|동생|친구|동료|선생님|직원|팀장|사장|손님|선배|후배|의사|간호사';
+  const relationship = POLISH_RELATIONSHIPS;
   const particle = '(?=$|[^가-힣]|[이가은는와과를을의도만]|이랑|랑|에게|한테|부터|까지|보다|처럼|께|들)';
   const person = new RegExp(`(?<![가-힣])(?:(?:(?:우리|내|제)[ \t]*)?(?:${relationship})(?:님|분)?|[가-힣]{2,4}[ \t]+(?:씨|님))${particle}`);
   // 이름 뒤에 바로 조사가 붙고 같은 절에서 사람이 하는 행동이 이어지는 경우도 보호한다.
@@ -2697,12 +2697,13 @@ function resolveGroundedPolish(raw: string, expected: Array<string | null>, mark
 function dateNegationMarks(value: string): { exact: Set<string>; kept: Set<string> } {
   // 붙여 쓴 메모식 부정을 검사할 때만 경계를 복원한다. 원문·출력 본문은 바꾸지 않는다.
   // '안내/안녕/안경/못/못질' 같은 명사는 건드리지 않고 서술어가 명확한 형태만 인정한다.
-  value = value.replace(/안(?=(?:했|햇)(?:다|음|고|어|는데|지만)|함(?=[.!?\s]|$))/g, ' 안 ')
-    .replace(/못(?=먹음|받음|함(?=[.!?\s]|$)|했음|햇음|갔음|갓음|했고|햇고)/g, ' 못 ')
+  value = value.replace(/(?<!미|불|편|평|문|제|고|기|보|대|위)안(?=(?:했|햇)(?:다|음|고|어|는데|지만)|함(?=[.!?\s]|$))/g, ' 안 ')
+    .replace(/(?<!잘)못(?=먹음|받음|함(?=[.!?\s]|$)|했음|햇음|갔음|갓음|했고|햇고)/g, ' 못 ')
+    .replace(/(?<=어제|오늘|아직)안(?=줌|줬|줫)/g, ' 안 ')
     .replace(/아직안(?=남|나[왔옴]|났)/g, '아직 안 ')
     .replace(/아직(?=안|못)/g, '아직 ')
     .replace(/(?<![가-힣])못(?=먹|마시|읽|받|찾|했|햇|하[는고지면겠]|갔|갓|가[는고지면겠]|봤|봣|보[는고지면겠])/g, '못 ')
-    .replace(/(?<![가-힣])안(?=먹|읽|받|했|햇|하[는고지면겠]|갔|갓|가[는고지면겠]|봤|봣|보[는고지면겠]|줌|줬|줫)/g, '안 ');
+    .replace(/(?<![가-힣])안(?=먹|읽|받|했|햇|하[는고지면겠]|갔|갓|가[는고지면겠]|봤|봣|줌|줬|줫)/g, '안 ');
 
   const exact = new Set<string>();
   const kept = new Set<string>();
@@ -3739,7 +3740,7 @@ ${SOURCE_PRESERVATION_RULES}`;
             return repaired;
           }
           accepted++;
-          return paragraphText + (modernRestoration && strengthProfile === 'essay-3of5' ? essayReflection(polishedText, index, paragraph.original, paragraphText) : '');
+          return paragraphText + (modernRestoration && strengthProfile === 'essay-3of5' && index === paragraphs.length - 1 ? essayReflection(polishedText, index, paragraph.original, paragraphText) : '');
         });
         if (polishFirstRun && merged && merged.length > 1) {
           const lastIndex = merged.length - 1;

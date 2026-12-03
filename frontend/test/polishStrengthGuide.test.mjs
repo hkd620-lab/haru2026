@@ -123,6 +123,7 @@ test('저장소가 차단돼도 다듬기 안내에서 진행할 수 있고 비�
 test('에세이만 약·강을 선택하고 선택할 때마다 복원/창작 3/5 차이를 안내한다', () => {
  const f = fixture();
  f.data.set('haru-polish-strong-guide-hidden', '1');
+ f.data.set('haru-polish-restore-guide-hidden', '1');
  const click = f.mount(false, true);
  click('약');
  assert.ok(find(f.toasts.at(-1).render(), n=>typeof n==='string' && n.includes('현재 일기의 강 다듬기처럼')));

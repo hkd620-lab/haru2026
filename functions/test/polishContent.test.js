@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const ts = require('typescript');
 const { formatPrefixesOf } = require('../lib/formats/formatRegistry.js');
 const { getAiRoute } = require('../lib/ai/aiModels.js');
-const { buildRestorationPrompt, isRestorationSafe, essayReflection } = require('../lib/polishRestoration.js');
+const { buildRestorationPrompt, isRestorationSafe, essayReflection, POLISH_RELATIONSHIPS } = require('../lib/polishRestoration.js');
 
 const source = fs.readFileSync(path.join(__dirname, '../src/index.ts'), 'utf8');
 const ast = ts.createSourceFile('index.ts', source, ts.ScriptTarget.Latest, true);
@@ -38,7 +38,7 @@ function fixture(options = {}) {
   });
   let requestSequence = 0;
   const run = new vm.Script(compiled).runInNewContext({
-    createPolishUsage: helperModule.exports.createPolishUsage, buildRestorationPrompt, isRestorationSafe, essayReflection,
+    createPolishUsage: helperModule.exports.createPolishUsage, buildRestorationPrompt, isRestorationSafe, essayReflection, POLISH_RELATIONSHIPS,
     admin: { firestore: () => ({}) }, beginReadingAnalysis: async () => ({ status: 'started', lease: {} }),
     completeReadingAnalysis: async () => {}, refundReadingAnalysis: async () => {},
     createAiUsageRequestId: () => `synthetic-request-${++requestSequence}`,
@@ -2740,4 +2740,31 @@ test('에세이 강은 사실의 복원을 살리고 검증한 성찰만 최종 
  assert.match((await good.request(request)).text,/쓰임은 길이/);
  const bad=fixture({rawPolishText:JSON.stringify({paragraphs:[{index:1,text:source,reflection:'길가에서 주워 손에 쥐었다.'}]})});
  assert.equal((await bad.request(request)).text,source);
+});
+
+
+test('미안·불안·편안·잘못은 붙여 쓴 부정으로 오인하지 않는다',()=>{
+ const marks=new vm.Script(ts.transpileModule(fn('dateNegationMarks')+';dateNegationMarks;', {compilerOptions:{target:ts.ScriptTarget.ES2019}}).outputText).runInNewContext({});
+ for(const word of ['미안했다','불안함','편안했다','잘못했음','제안함','안보고서'])assert.equal(marks(word).exact.size,0,word);
+ assert.ok(marks('어제안줌').exact.has('부정:않'));
+ assert.ok(marks('분실안햇고').exact.has('부정:않'));
+});
+
+test('단일 주체·수신자에서도 부탁한 행동이 바뀐 응답은 원문으로 되돌린다',async()=>{
+ const source='아내가 청소했고 나에게 설거지를 부탁했다.';
+ const f=fixture({polishText:'아내가 설거지했고 나에게 청소를 부탁했다.'});
+ const r=await f.request({text:`[원문 시작]\n${source}\n[원문 끝]`,format:'diary',mode:'BASIC',strength:'STRONG',strengthProfile:'restore-v1',includeAiComment:false});
+ assert.equal(r.text,source);
+ assert.equal(r.originalPreserved,true);
+});
+
+
+test('여러 문단 에세이는 문단을 보존하고 성찰을 끝에 한 번만 붙인다',async()=>{
+ const f=fixture({rawPolishText:JSON.stringify({paragraphs:[
+  {index:1,text:'공책을 폈다.',reflection:'여백은 가능성이다.'},
+  {index:2,text:'빈 쪽이 아직 많다.',reflection:'여백은 가능성이다.'},
+ ]})});
+ const r=await f.request({text:'[원문 시작]\n공책을 폇다.\n\n빈쪽이 아직 많다.\n[원문 끝]',format:'essay',mode:'BASIC',strength:'STRONG',strengthProfile:'essay-3of5',includeAiComment:false});
+ assert.equal(r.text,'공책을 폈다.\n\n빈 쪽이 아직 많다.\n\n여백은 가능성이다.');
+ assert.equal(f.calls.filter(c=>c.purpose==='sayuPolishBasic').length,1);
 });

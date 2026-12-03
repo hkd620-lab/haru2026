@@ -61,3 +61,27 @@ test('붙여 쓴 관계명·호칭도 공백 복원 뒤 같은 인물로 대조�
  assert.equal(isRestorationSafe('아내가 아이를 씻겼다.','아내가아이를씻겼음',false),true);
  assert.equal(isRestorationSafe('안나 씨가 열쇠를 줬다.','안나씨가 열쇠를 줫음',false),true);
 });
+
+
+test('친족과 맨이름의 제3자 주체·수신자 및 부탁의 행동 연결을 지킨다',()=>{
+ for(const [source,good,bad]of[
+ ['언니가 동생한테 선물줌','언니가 동생에게 선물을 줬다.','동생이 언니에게 선물을 줬다.'],
+ ['영희가 철수한테 책 빌려줌','영희가 철수에게 책을 빌려줬다.','철수가 영희에게 책을 빌려줬다.'],
+ ['아내가 청소했고 나에게 설거지를 부탁했다.','아내가 청소했고 나에게 설거지를 부탁했다.','아내가 설거지했고 나에게 청소를 부탁했다.'],
+ ]){
+  assert.equal(isRestorationSafe(good,source,false),true,source);
+  assert.equal(isRestorationSafe(bad,source,false),false,source);
+ }
+ assert.equal(isRestorationSafe('영희가 철수에게 책을 줬다.','영희가 철수한테 책 빌려줌',false),false);
+});
+test('필요·중요를 해요체로 오인하지 않고 명시된 한다체는 보존한다',()=>{
+ assert.equal(isRestorationSafe('회의에 참석했다. 자료 보완이 필요하다.','회의 참석함 자료 보완 필요',false),true);
+ assert.equal(isRestorationSafe('후속 검토가 중요하다.','후속 검토 중요',false),true);
+ assert.equal(isRestorationSafe('시장에 갔습니다.','시장에 갔다.',false),false);
+ assert.equal(isRestorationSafe('시장에 갔다.','시장에 갔습니다.',false),false);
+});
+test('성찰의 형용사·아니다는 정확히 처리하고 모르는 정중 어미는 배제한다',()=>{
+ const reflection=text=>essayReflection(JSON.stringify({paragraphs:[{index:1,text:'여백이 남았다.',reflection:text}]}),0,'여백이 남았다.','여백이 남았다.');
+ for(const [polite,plain]of [['필요합니다.','필요하다.'],['소중합니다.','소중하다.'],['충분합니다.','충분하다.'],['아닙니다.','아니다.'],['큽니다.','크다.']]) assert.equal(reflection(polite),'\n\n'+plain);
+ assert.equal(reflection('유익합니다.'),'');
+});

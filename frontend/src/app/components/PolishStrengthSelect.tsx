@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from 'react';
 import { toast } from 'sonner';
 
 export type PolishStrength = 'WEAK' | 'STRONG';
-const GUIDE_STORAGE_KEY = 'haru-polish-strong-guide-hidden';
+const GUIDE_STORAGE_KEY = 'haru-polish-restore-guide-hidden';
 
 export function PolishStrengthSelect({ onChange, disabled = false, essay = false }: {
   onChange: (value: PolishStrength) => void;
