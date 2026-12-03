@@ -1,0 +1,23 @@
+{
+  "codeHead": "200bce8e955d7027a3d67b0bc0eef1a253283ccf",
+  "mainHead": "236498d1fd758a19a3731e0790ae3ba894d011de",
+  "featureFileMatchesCcApprovedE457debd": {
+    "frontend/src/app/App.tsx": true,
+    "frontend/src/app/components/VisitStatsNotice.tsx": true,
+    "frontend/src/app/components/VisitStatistics.tsx": true,
+    "frontend/src/app/components/VisitTracker.tsx": true,
+    "frontend/src/app/pages/PrivacyPage.tsx": true,
+    "frontend/src/app/pages/DevConsolePage.tsx": true,
+    "frontend/test/visitStatistics.browser.cjs": true,
+    "functions/src/accountDeletion.ts": true,
+    "functions/src/visitStats.ts": true,
+    "functions/src/visitStatsCore.ts": true,
+    "functions/src/visitStatsRetention.ts": true,
+    "functions/test/visitStats.emulator.test.cjs": true,
+    "functions/test/accountDeletionClassification.test.js": true,
+    "firestore.indexes.json": true
+  },
+  "functionsUnchangedFromD2800bfa": true,
+  "independentReviewBasis": "기존CC승인+동일성검증을인정한동일PR475의사용자예외승인적용. 새CC승인으로표시하지않음.",
+  "mainSyncExceptionOriginal": "user-main-sync-exception.json"
+}

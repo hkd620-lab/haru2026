@@ -68,3 +68,6 @@ const userWriteKeys = rules.match(/function userAttributionAllowedKeys\(\) \{([\
 for (const field of ['accountStatus', 'deletionStartedAt', 'deletionScheduledAt']) assert(!userWriteKeys.includes(field));
 
 console.log('accountDeletion completeness policy test passed');
+
+assert(scheduled.indexOf('await deleteVisitStatsForAccount(uid, db)') > scheduled.indexOf("completedSteps.push('deletion_claim')"));
+assert(scheduled.indexOf('await deleteVisitStatsForAccount(uid, db)') < scheduled.indexOf('await deleteAuthAccountIfExists'));

@@ -1,0 +1,11 @@
+{
+  "recordedAt": "2026-12-03T05:22:16.387790+00:00",
+  "userAnswer": "기존 CC 승인·동일성 검증 인정, 검토 예외 승인 후 배포 계속",
+  "scope": "이번 방문 통계 PR475의 최신main통합 확인에 한정",
+  "integrationHead": "d2800bfa86b346c2a338f8a899782caa4dfd3ea8",
+  "priorCcApprovedHead": "e457debd45b8bb6cccb92cc21fd161147ae8527b",
+  "featureFilesCompared": 14,
+  "featureFilesIdentical": true,
+  "ciAndLatestCodexPassed": true,
+  "ccUsageLimitedAttemptIsNotApproval": true
+}

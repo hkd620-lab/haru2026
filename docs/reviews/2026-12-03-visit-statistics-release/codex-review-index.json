@@ -1,0 +1,94 @@
+{
+  "pr": "https://github.com/hkd620-lab/haru2026/pull/475",
+  "runs": [
+    {
+      "run": 1,
+      "trigger": "manual",
+      "request": "https://github.com/hkd620-lab/haru2026/pull/475#issuecomment-7368007422",
+      "requestedAt": "2026-12-03T04:45:15Z",
+      "requestText": "@codex review",
+      "headAtRequest": "12784d99d22a3c1d79baffbab05591636d8e1492",
+      "reviewedHead": "12784d99d22a3c1d79baffbab05591636d8e1492",
+      "startedAt": "2026-12-03T04:45:25.910053Z",
+      "completedAt": "2026-12-03T04:47:28Z",
+      "resultId": 6163848770,
+      "resultUrl": "https://github.com/hkd620-lab/haru2026/pull/475#pullrequestreview-6163848770",
+      "findings": [
+        {
+          "title": "**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub>  Make the browser executable path configurable**",
+          "url": "https://github.com/hkd620-lab/haru2026/pull/475#discussion_r4780037217",
+          "fixCommit": "a3b0978b81ecd97e031e7c1f8c71bad827043a75",
+          "inlinePostedCommit": "12784d99d22a3c1d79baffbab05591636d8e1492"
+        }
+      ],
+      "result": "지적 있음(수정 완료)"
+    },
+    {
+      "run": 2,
+      "trigger": "manual",
+      "request": "https://github.com/hkd620-lab/haru2026/pull/475#issuecomment-7368051450",
+      "requestedAt": "2026-12-03T04:47:44Z",
+      "requestText": "@codex review 최신 HEAD 5e8e2cb3를 검토해 주세요. 이전 12784d99 이후의 변경은 계정삭제 모의 의존성 등록·방문정리 실패/재시도 시험, 앱 내 사전 공지와 검토 기록입니다. 이전 실행 기록은 보존합니다.",
+      "headAtRequest": "5e8e2cb322177bcad691f5af99d4fcc2c31346c2",
+      "reviewedHead": "5e8e2cb322177bcad691f5af99d4fcc2c31346c2",
+      "startedAt": "2026-12-03T04:47:56.565998Z",
+      "completedAt": "2026-12-03T04:49:03Z",
+      "resultId": 6163862095,
+      "resultUrl": "https://github.com/hkd620-lab/haru2026/pull/475#pullrequestreview-6163862095",
+      "findings": [
+        {
+          "title": "**<sub><sub>![P2 Badge](https://img.shields.io/badge/P2-yellow?style=flat)</sub></sub>  사전 공지 검사 전에 브라우저 시간을 고정하세요**",
+          "url": "https://github.com/hkd620-lab/haru2026/pull/475#discussion_r4780048076",
+          "fixCommit": "e457debd45b8bb6cccb92cc21fd161147ae8527b",
+          "inlinePostedCommit": "e457debd45b8bb6cccb92cc21fd161147ae8527b"
+        }
+      ],
+      "result": "지적 있음(수정 완료)"
+    },
+    {
+      "run": 3,
+      "trigger": "manual",
+      "request": "https://github.com/hkd620-lab/haru2026/pull/475#issuecomment-7368116231",
+      "requestedAt": "2026-12-03T04:51:26Z",
+      "requestText": "@codex review 최신 HEAD a3b0978b에서 P2 브라우저 경로 하드코딩 수정을 확인해 주세요. PUPPETEER_EXECUTABLE_PATH 지정 지원, 미지정 시 Puppeteer 기본 탐색입니다. 관련 로컬 브라우저 시험 통과. 운영 구현은 5e8e2cb3와 동일합니다.",
+      "headAtRequest": "a3b0978b81ecd97e031e7c1f8c71bad827043a75",
+      "reviewedHead": "a3b0978b81ecd97e031e7c1f8c71bad827043a75",
+      "startedAt": "확인 불가",
+      "completedAt": "2026-12-03T04:52:38Z",
+      "resultId": 7368137384,
+      "resultUrl": "https://github.com/hkd620-lab/haru2026/pull/475#issuecomment-7368137384",
+      "findings": [],
+      "result": "지적 없음"
+    },
+    {
+      "run": 4,
+      "trigger": "manual",
+      "request": "https://github.com/hkd620-lab/haru2026/pull/475#issuecomment-7368257797",
+      "requestedAt": "2026-12-03T04:59:33Z",
+      "requestText": "@codex review 최신 HEAD e457debd를 검토해 주세요. P2 공지 시험의 날짜 의존성을 해결했습니다. page.evaluateOnNewDocument로 Date.now를 사전고지 기간으로 고정하고 12/11 00:00 KST 직전·직후의 공지 표시/숨김을 별도로 시험합니다. 브라우저 회귀 시험 통과, 운영 구현 변경 없음.",
+      "headAtRequest": "e457debd45b8bb6cccb92cc21fd161147ae8527b",
+      "reviewedHead": "e457debd45b8bb6cccb92cc21fd161147ae8527b",
+      "startedAt": "확인 불가",
+      "completedAt": "2026-12-03T05:00:53Z",
+      "resultId": 7368281697,
+      "resultUrl": "https://github.com/hkd620-lab/haru2026/pull/475#issuecomment-7368281697",
+      "findings": [],
+      "result": "지적 없음"
+    },
+    {
+      "run": 5,
+      "trigger": "automatic draft marked ready",
+      "request": "없음(자동)",
+      "requestedAt": "2026-12-03T05:03:17Z",
+      "headAtRequest": "e457debd45b8bb6cccb92cc21fd161147ae8527b",
+      "reviewedHead": "e457debd45b8bb6cccb92cc21fd161147ae8527b",
+      "startedAt": "확인 불가",
+      "completedAt": "2026-12-03T05:05:13.168706Z",
+      "resultId": "요약 댓글 7368011338",
+      "resultUrl": "https://github.com/hkd620-lab/haru2026/pull/475#issuecomment-7368011338",
+      "findings": [],
+      "result": "완료/새 지적 없음(ready 이후 요약 상태를 별도 관측)"
+    }
+  ],
+  "note": "두 번째 리뷰 본문 대상은5e8e2cb3, 해당 inline 게시 commit_id는a3b0978b로 API값이 다름. 별도 보존. 모든실행은응답을받았으며중단/무응답을완료로간주하지않음."
+}

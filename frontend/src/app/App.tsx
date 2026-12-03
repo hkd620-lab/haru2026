@@ -1,3 +1,5 @@
+import { VisitStatsNotice } from './components/VisitStatsNotice';
+import { VisitTracker } from './components/VisitTracker';
 import { useEffect, useLayoutEffect, type CSSProperties, type ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router';
 import { AuthProvider } from './contexts/AuthContext';
@@ -210,6 +212,8 @@ function AppChrome() {
 
   return (
     <div className="min-h-screen bg-[#FEFBE8] print:bg-white" style={appChromeStyle}>
+      <VisitStatsNotice />
+      <VisitTracker />
       <main style={{ paddingBottom: 'var(--content-pb)' }}>
         <Routes>
           {/* 홈 화면 — 비로그인 시 랜딩, 로그인 시 홈 */}

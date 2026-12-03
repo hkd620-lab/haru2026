@@ -1,0 +1,63 @@
+Permission allow rule (/Users/heogyeongdae/Developer/HARU2026/.claude/settings.local.json): Bash(grep -rhoE "['\\"\\`]/[a-z][a-z0-9/-]*['\\"\\`]" pages/HomePageV2.tsx) has a wildcard before the rest of the command, so it also matches any options inserted at that position and approves them without a prompt. Replace that * with the exact value you mean, or only use * after the subcommand.
+# CC 최종 재검토: 방문 통계 시험 변경분 (HEAD e457debd, PR #475)
+
+## 판정: 승인 (코드 기준)
+필수로 고칠 코드는 없습니다. 운영에는 아직 배포되지 않았으므로 완료로 판정하지 않습니다.
+
+**검토 방식**
+- 이번 세션에도 셸이 없어 `git diff`와 시험을 직접 실행하지 못했습니다.
+- 최신 시험 파일 원문을 `fixed-clock-browser.md`, `cc-portable-result.txt`, `user-exception-approval.md`와 대조했습니다.
+- 파일 수정과 운영 접근은 하지 않았습니다.
+- `cc-clock-result.txt`에는 아직 권한 경고 1줄만 들어 있습니다. 이 검토 결과로 채워 주세요. 이전 `cc-portable-result.txt` 맨 위에도 같은 경고 줄이 섞여 있으니, 기록 위생상 함께 정리를 권합니다.
+
+## 1. 추가된 코드: 설명과 일치
+요청서의 "7줄 추가"는 `frontend/test/visitStatistics.browser.cjs`의 38줄과 48~53줄로, 정확히 7줄입니다.
+```js
+38  await page.evaluateOnNewDocument(()=>{window.__visitTestNow=Date.parse('2026-12-03T03:00:00Z');Date.now=()=>window.__visitTestNow});
+48  __visitTestNow=Date.parse('2026-12-10T14:59:59.999Z');render()   → 공지 있음 대기
+50  __visitTestNow=Date.parse('2026-12-10T15:00:00Z');render()       → 공지 사라짐 대기
+52  __visitTestNow=Date.parse('2026-12-03T03:00:00Z');render()       → 공지 다시 표시 대기
+```
+- **경계값이 맞습니다.** `VisitStatsNotice.tsx:5`는 `Date.now() >= Date.parse('2026-12-11T00:00:00+09:00')`일 때 공지를 숨깁니다. 이 시각은 `2026-12-10T15:00:00Z`와 같으므로, 직전 시각(14:59:59.999Z)은 표시, 직후 시각(15:00Z)은 숨김이 맞습니다.
+- **다른 기능에 부작용이 없습니다.**
+  - `Date.now`를 쓰는 곳은 Visit 계열 컴포넌트 중 공지 하나뿐입니다(grep으로 확인).
+  - `VisitTracker.tsx:30`의 `ageMs`는 `performance.now()`로 계산하므로 고정 시계의 영향을 받지 않습니다.
+  - `setInterval`/`setTimeout` 타이머와 Puppeteer의 시간 제한도 `Date.now`에 의존하지 않습니다.
+- **운영 코드는 바뀌지 않았습니다.** 단언을 끄거나 시험을 건너뛴 흔적도 없습니다. 기존 단언들은 모두 그대로 남아 있습니다(41·47·54줄 이후).
+
+## 2. Codex P2 반영: 해소
+- 지적 내용: 시험이 실행 날짜에 따라 결과가 달라짐 (`fixed-clock-browser.md`에 원문 링크 r4780048076).
+- 이제 새 문서가 열리기 전에 시계를 12/03 사전고지 기간으로 고정하므로, 12/11 이후에 시험을 돌려도 공지 단언(41줄)이 깨지지 않습니다.
+- 고정 시계로 실행한 PASS 원문 1줄이 `fixed-clock-browser.md`에 보존돼 있습니다.
+
+## 3. 이전 승인과 예외 승인: 유지
+- `cc-portable-result.txt`의 a3b0978b 승인 내용(36줄 `PUPPETEER_EXECUTABLE_PATH` 처리, 41줄 배너 href 단언)은 최신 파일에서도 그대로입니다. 줄 번호만 38줄이 새로 들어가 한 칸씩 밀렸습니다.
+- 허대표님의 상한 예외 승인 원문 "이번 건 상한 예외 승인, 최종 검토 통과 후 병합·배포"도 보존돼 있어, 이번 후속 검토는 그 범위 안입니다. kill switch와 삭제 워커 수동 실행은 여전히 승인 범위 밖입니다.
+
+## 권장 (차단 아님): 직전 시각 단언이 약함
+- 48~49줄에서는 공지가 이미 화면에 떠 있는 상태로 `waitForSelector`를 호출합니다. React가 새로 그리기 전의 화면으로도 바로 통과하므로, "직전 시각에 표시된다"는 것은 실제로 증명되지 않습니다.
+- 만약 경계를 `>`가 아니라 잘못 비교하는 회귀가 생기더라도 이 단언만으로는 잡히지 않습니다. 지금 구현은 코드를 읽어 정확함을 확인했기 때문에 차단 사항으로 보지는 않습니다.
+- 개선안은 순서만 바꾸는 것입니다. 숨김 상태에서 출발해야 표시 단언이 실제 검증이 됩니다.
+  ```js
+  __visitTestNow=Date.parse('2026-12-10T15:00:00Z');render()      → 사라짐 대기
+  __visitTestNow=Date.parse('2026-12-10T14:59:59.999Z');render()  → 나타남 대기
+  __visitTestNow=Date.parse('2026-12-03T03:00:00Z');render()      → 나타남 대기
+  ```
+- 덧붙여, 이 재렌더 3회가 56줄의 "StrictMode dedupe" 단언보다 먼저 실행됩니다. 그래서 그 단언은 사실상 "StrictMode와 재렌더 3회를 거쳐도 1회"를 검증하게 됩니다. 통과에는 문제가 없고, 단언의 의미만 조금 넓어졌습니다.
+- 이전 권장 사항(privacy 앵커 스크롤, policy 시험의 PASS 출력 순서, `deletionStartedAt` 비교 방식 통일, puppeteer Chrome 설치 안내)은 그대로 유지합니다.
+
+## 남은 필수 사항 (운영 조건, 기장 검증)
+1. **Hosting을 12/4 00:00 KST 전에 배포해야 합니다.** 이 시각을 넘기면 날짜가 적힌 세 곳을 같은 커밋에서 함께 바꾸고 다시 검토해야 합니다.
+   - `VISIT_STATS_COLLECTION_START`
+   - `VisitStatsNotice.tsx:5,7`
+   - `PrivacyPage.tsx`
+   - 시험 파일 20·48·50줄의 고정 시각도 같이 바꿔야 합니다.
+2. **변경 범위를 실측해 주세요.** `git diff a3b0978b..e457debd --stat` 결과에 시험 파일 1개와 `docs/reviews` 새 파일만 나와야 합니다. 이전 범위(`5e8e2cb3..a3b0978b`) 실측도 아직 남아 있습니다.
+3. **배포 전 M3 절차**
+   - `git merge-base --is-ancestor origin/main HEAD`가 참인지 확인합니다.
+   - `git diff origin/main...HEAD -- functions/src/accountDeletion.ts`가 import 1줄과 정리 호출 2줄뿐인지 확인합니다.
+   - 함수 3개를 PR HEAD와 같은 SHA에서 배포하고, 그 SHA와 각 함수의 revision을 기록합니다.
+4. Codex 최종 리뷰와 최신 CI가 통과해야 합니다.
+
+## Slack 기록용 확정 요약
+> [CC 최종 재검토] 방문 통계(codex/account-visit-statistics, e457debd, PR #475): **승인(코드 기준)**, 필수 수정 없음, 운영 미배포(완료 아님). Codex P2(날짜 의존 시험) 해소: `visitStatistics.browser.cjs:38`의 `evaluateOnNewDocument`로 `Date.now`를 2026-12-03T03:00Z에 고정. 48~53줄 경계 시험은 14:59:59.999Z 표시, 15:00Z 숨김, 12/03 복귀이며 `VisitStatsNotice.tsx:5`의 `>=` 경계와 일치. 운영 코드 변경 없음. Tracker의 ageMs는 performance.now라 영향 없음. PASS 원문 보존. 이전 a3b0978b 승인과 상한 예외 승인 유지. 권장: 직전 시각 단언이 이미 보이는 공지로 바로 통과하므로 15:00 다음 14:59:59.999 순서로 바꾸면 실제 검증이 됨(차단 아님). 남은 조건: ① Hosting을 12/4 00:00 KST 전에 배포 ② a3b0978b..e457debd 변경 범위 실측 ③ M3 ancestry·accountDeletion diff 확인, 같은 SHA로 함수 3개 배포 ④ Codex·CI 통과. CC는 셸이 없어 diff와 시험을 직접 실행하지 않음.

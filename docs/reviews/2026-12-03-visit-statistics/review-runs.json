@@ -1,0 +1,30 @@
+[
+  {
+    "request": "cc-request.md",
+    "result": "cc-result.txt",
+    "baseHead": "f062bc2a332ea2458699998891a463a323a5ddd0",
+    "target": "당시 미커밋 변경(각 결과 본문의 검토 대상 참조)",
+    "resultFileMtime": "2026-12-03T03:49:06.386213+00:00"
+  },
+  {
+    "request": "cc-request.md",
+    "result": "cc-result-2.txt",
+    "baseHead": "f062bc2a332ea2458699998891a463a323a5ddd0",
+    "target": "당시 미커밋 변경(각 결과 본문의 검토 대상 참조)",
+    "resultFileMtime": "2026-12-03T03:50:05.620945+00:00"
+  },
+  {
+    "request": "cc-followup-request.md",
+    "result": "cc-followup-result.txt",
+    "baseHead": "f062bc2a332ea2458699998891a463a323a5ddd0",
+    "target": "당시 미커밋 변경(각 결과 본문의 검토 대상 참조)",
+    "resultFileMtime": "2026-12-03T04:01:36.085864+00:00"
+  },
+  {
+    "request": "cc-final-request.md",
+    "result": "cc-final-result.txt",
+    "baseHead": "f062bc2a332ea2458699998891a463a323a5ddd0",
+    "target": "당시 미커밋 변경(각 결과 본문의 검토 대상 참조)",
+    "resultFileMtime": "2026-12-03T04:08:05.815232+00:00"
+  }
+]

@@ -78,6 +78,7 @@ function fixture() {
     'firebase-admin': { apps: [{}], firestore: () => db, auth: () => ({ deleteUser: async uid => { events.push('auth:' + uid); await hooks.auth?.(); } }) },
     './subscriptionHelpers': { cancelSubscriptionForUid: async () => {}, revokeBillingKeyForWithdrawal: async () => { await hooks.revoke?.(); }, PORTONE_API_SECRET: { value: () => 'synthetic-only' } },
     './aiLibraryClassificationStore': { CLASSIFICATION_PRIVATE_ROOT },
+    './visitStatsRetention': { deleteVisitStatsForAccount: async uid => { events.push('visitCleanup:' + uid); await hooks.visitCleanup?.(); } },
   };
   vm.runInThisContext(`(function(require,exports){${code}\n})`)(id => { assert.ok(id in dependencies, id); return dependencies[id]; }, exports);
   return { docs, events, hooks, logs, db, api: exports };
@@ -98,7 +99,8 @@ test('scheduled deletion sweeps the entire missing-root owner tree before Auth/u
   assert.ok(f.docs.has(CLASSIFICATION_PRIVATE_ROOT + '/' + owner + '-other/jobs/j/restorations/r'));
   assert.ok(f.docs.has('unrelated/retained'));
   assert.ok(!f.docs.has('users/' + owner));
-  assert.ok(f.events.indexOf('update:users/' + owner) < f.events.indexOf('recursiveDelete:' + root));
+  assert.ok(f.events.indexOf('update:users/' + owner) < f.events.indexOf('visitCleanup:' + owner));
+  assert.ok(f.events.indexOf('visitCleanup:' + owner) < f.events.indexOf('recursiveDelete:' + root));
   assert.ok(f.events.indexOf('recursiveDelete:' + root) < f.events.indexOf('auth:' + owner));
   assert.ok(f.events.indexOf('auth:' + owner) < f.events.indexOf('delete:users/' + owner));
   assert.equal(f.logs.filter(args => String(args[0]).includes('✅ 계정 삭제 완료')).length, 1);
@@ -205,4 +207,19 @@ test('active owner ledger is retained; a stale request with a recreated user can
     await assert.rejects(store.transaction(work), /plan_not_found/);
   }
   assert.ok(![...f.docs.keys()].some(path => path.startsWith(root + '/')));
+});
+
+
+test('visit cleanup failure retains claim and Auth/users, and a later worker retry completes', async () => {
+  const f = fixture(); seedPrivateTree(f);
+  f.hooks.visitCleanup = async () => { throw Error('synthetic visit cleanup failure'); };
+  await f.api.executeScheduledDeletion();
+  assert.equal(f.docs.get('users/' + owner).deletionStartedAt, started);
+  assert.ok(!f.events.some(event => event.startsWith('auth:') || event.startsWith('recursiveDelete:') || event === 'storage'));
+  assert.equal(f.logs.filter(args => String(args[0]).includes('❌ 계정 삭제 실패')).length,1);
+  delete f.hooks.visitCleanup;
+  await f.api.executeScheduledDeletion();
+  assert.ok(!f.docs.has('users/' + owner));
+  assert.equal(f.events.filter(event => event === 'visitCleanup:' + owner).length,2);
+  assert.equal(f.events.filter(event => event === 'auth:' + owner).length,1);
 });

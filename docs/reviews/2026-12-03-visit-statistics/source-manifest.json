@@ -1,0 +1,19 @@
+{
+  "baseHead": "f062bc2a332ea2458699998891a463a323a5ddd0",
+  "branch": "codex/account-visit-statistics",
+  "reviewTarget": "base HEAD + uncommitted feature files",
+  "sha256": {
+    "frontend/src/app/App.tsx": "2cfe8bc281cd85d63967d47427787739d65d8da4564f046088d3cd02c8e95279",
+    "frontend/src/app/pages/DevConsolePage.tsx": "36c556d4b05c47265def613d33f4d0c29bd6d5134b15387fae0b062badda29c0",
+    "frontend/src/app/components/VisitTracker.tsx": "50d03f52d4fd597f84ea6780583b64dd4762483991957351769f39a05200cd97",
+    "frontend/src/app/components/VisitStatistics.tsx": "f332945f10bc54878d7fabe7ba5547fee901e6e7e275160ffa59d14547c27b59",
+    "frontend/src/app/utils/visitView.ts": "9c97985ec4710a14ca7c1c4730628bd706828530d25f354b1da11ed776162943",
+    "frontend/test/visitStatistics.browser.cjs": "609d44f3668657afda3916b0d56e8eb815cddf1043b9fe9c72e061aa8420bba4",
+    "frontend/package.json": "9bc344b3d05f946ca3320cd55ea52ae3bd2b5dab6215b58bb8603a7862cb1ef1",
+    "functions/src/index.ts": "f3805f7be3df23b3e4175cc25dce588b59ada1401bdb16d584e992f866d06f4f",
+    "functions/src/visitStats.ts": "c5689100bdfeb9856c549b3f0e31f6aa95034ca1835336c23f61c2be68b391c2",
+    "functions/src/visitStatsCore.ts": "58e60c2b8b5a49a0ee5f990da9ce4fe97b65df25bccfcbf4e16ebc2a248ad6bd",
+    "functions/test/visitStats.emulator.test.cjs": "e4b24304443134d2210b914b3e6b5f5f2dee586d346dc6a5ee24e3fdf5280be5",
+    "functions/package.json": "e1b0f5b9a06ea76994bd8cbd2314f2649952f18641f1f32c5f093c931d78d26b"
+  }
+}

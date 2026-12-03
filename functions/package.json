@@ -3,6 +3,7 @@
   "description": "Cloud Functions for Firebase",
   "main": "lib/index.js",
   "scripts": {
+    "test:visit-statistics": "npm run build && node --test test/visitStats.emulator.test.cjs",
     "test:ai-library-classification": "node --test test/aiLibraryJevChoice.test.js test/aiLibraryClassification.test.js test/aiLibraryJevTransport.test.js test/aiLibraryClassificationService.test.js test/aiLibraryJevKorean.synthetic.test.js",
     "test:ai-library-classification:emulator": "node --test --test-timeout=120000 test/aiLibraryClassification.emulator.test.js",
     "test:epub-content": "npm run build && node --test test/epubContent.test.js",
