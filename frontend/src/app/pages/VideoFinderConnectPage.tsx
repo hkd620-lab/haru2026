@@ -124,7 +124,9 @@ export function VideoFinderConnectPage() {
   if (!user) {
     return shell(
       <>
-        <p className="mt-4 text-lg leading-8">먼저 haru2026에 로그인해 주세요. 로그인한 뒤 이 창을 닫고, 내 영상 찾기 화면에서 ‘HARU 계정으로 계속하기’를 다시 누르면 돼요.</p>
+        <p className="mt-4 text-lg leading-8">{request.player === 'harumoaview'
+          ? 'haru2026에 로그인하면 이 확인 화면으로 돌아와 영상찾기를 계속할 수 있어요.'
+          : '먼저 haru2026에 로그인해 주세요. 로그인한 뒤 이 창을 닫고, 내 영상 찾기 화면에서 ‘HARU 계정으로 계속하기’를 다시 누르면 돼요.'}</p>
         <button type="button" className={`${btn} mt-5 bg-[#285843] text-white`} onClick={() => { rememberPostLoginReturnPath('/video-finder/connect'); navigate('/login', { state: { fromProtectedRoute: true } }); }}>haru2026 로그인</button>
       </>,
     );
