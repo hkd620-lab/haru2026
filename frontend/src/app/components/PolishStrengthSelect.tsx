@@ -21,14 +21,9 @@ export function PolishStrengthSelect({ onChange, disabled = false }: {
     pending.current = false;
   }, [disabled, toastId]);
 
-  function chooseStrength(strength: PolishStrength) {
+  function polish() {
+    const strength: PolishStrength = 'STRONG';
     if (disabled) return;
-    if (strength === 'WEAK') {
-      if (pending.current) toast.dismiss(toastId);
-      pending.current = false;
-      onChange(strength);
-      return;
-    }
     if (pending.current) return;
 
     let hideGuide = false;
@@ -82,24 +77,13 @@ export function PolishStrengthSelect({ onChange, disabled = false }: {
   }
 
   return (
-    <fieldset disabled={disabled} style={{ border: 0, padding: 0, margin: '16px 0', minWidth: 0 }}>
-      <legend style={{ fontSize: 14, fontWeight: 700, color: '#1A3C6E', marginBottom: 8 }}>다듬기 정도</legend>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-        {([
-          ['WEAK', '약', '문장과 흐름을 자연스럽게'],
-          ['STRONG', '강', '문장과 표현을 보태어 정리'],
-        ] as const).map(([strength, label, description]) => (
-          <button
-            key={strength}
-            type="button"
-            onClick={() => chooseStrength(strength)}
-            className="rounded-lg border border-[#93a9c2] bg-white p-3 text-left text-[#1A3C6E] disabled:opacity-50"
-          >
-            <span className="block font-bold">{label}</span>
-            <span className="mt-1 block text-xs text-[#4B5563]">{description}</span>
-          </button>
-        ))}
-      </div>
-    </fieldset>
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={polish}
+      className="min-h-11 rounded-lg bg-[#1A3C6E] px-5 py-3 font-semibold text-white disabled:opacity-50"
+    >
+      ✨ 다듬기
+    </button>
   );
 }

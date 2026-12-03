@@ -1644,7 +1644,7 @@ export function FormatModal({ isOpen, onClose, format, recordId, initialData = {
     setSayuMode(mode);
     setPolishStrength(strength);
     setIsPolishing(true);
-    toast.info(`${getFormatDisplayName(format)} AI 다듬기를 시작합니다...${showSingleDiaryPolish ? '' : (strength === 'STRONG' ? ' (강)' : ' (약)')}`);
+    toast.info(`${getFormatDisplayName(format)} AI 다듬기를 시작합니다...`);
 
     try {
       const functions = getFunctions(undefined, 'asia-northeast3');
@@ -7154,7 +7154,7 @@ ${readingEntriesSnapshot}`;
               }}
             >
               <h2 style={{ fontSize: 20, color: '#1A3C6E', fontWeight: 600, margin: 0 }}>
-                ✨ {getFormatDisplayName(format)} SAYU{!showSingleDiaryPolish && (polishStrength === 'STRONG' ? ' (강)' : ' (약)')}
+                ✨ {getFormatDisplayName(format)} SAYU
               </h2>
               <p style={{ fontSize: 13, color: '#999', marginTop: 8, marginBottom: 0 }}>
                 AI가 다듬은 결과입니다
