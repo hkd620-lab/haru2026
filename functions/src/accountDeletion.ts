@@ -5,6 +5,7 @@ import { getStorage } from 'firebase-admin/storage';
 import * as logger from 'firebase-functions/logger';
 import * as admin from 'firebase-admin';
 import { cancelSubscriptionForUid, revokeBillingKeyForWithdrawal, PORTONE_API_SECRET } from './subscriptionHelpers';
+import { deleteVisitStatsForAccount } from './visitStatsRetention';
 import { CLASSIFICATION_PRIVATE_ROOT } from './aiLibraryClassificationStore';
 
 if (!admin.apps.length) {
@@ -324,6 +325,9 @@ export const executeScheduledDeletion = onSchedule(
         });
         if (!claimed) continue;
         completedSteps.push('deletion_claim');
+
+        await deleteVisitStatsForAccount(uid, db);
+        completedSteps.push('visit_stats_identifiers');
 
         // A missing root document can still have arbitrarily nested subcollections.
         // Delete the entire owner tree, not just known plans/jobs or existing roots.

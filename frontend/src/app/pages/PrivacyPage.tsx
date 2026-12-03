@@ -115,6 +115,14 @@ export function PrivacyPage() {
         </div>
         <p>보관함의 ‘내 기록 관리’에서 보관 자료를 내보내거나 삭제할 수 있습니다. 개인정보 문의는 아래의 연락처를 이용해 주세요.</p>
       </section>
+      <section id="visit-statistics" style={{ marginBottom: 28 }}>
+        <h2 style={{ fontSize: 15, fontWeight: 700, color: '#1A3C6E', marginBottom: 8 }}>방문 통계 안내 — 2026년 12월 3일 사전고지 · 12월 11일 시행</h2>
+        <div style={{ fontSize: 14, color: '#333', lineHeight: 1.8 }}>
+          <p>서비스 이용 현황 확인과 품질 개선을 위해 로그인 계정을 가명 식별자로 바꾸어 방문 날짜와 화면 조회 횟수를 집계합니다. 관리자 계정은 제외하며, 통계 자료에는 이메일·이름·IP 원문·화면 주소·기기별 식별자를 저장하지 않습니다. 같은 계정의 여러 기기 접속은 기간별로 중복 제거합니다.</p>
+          <p>계정의 누적 중복 제거용 가명 자료와 마지막 방문 날짜는 회원 탈퇴에 따른 최종 삭제 시 함께 지웁니다. 탈퇴 신청 후 기존 30일 유예기간 중에는 새 방문을 집계하지 않습니다. 계정별 일별 중복 자료는 3일, 요청 속도 제한 자료는 2일, 중복 요청 방지 자료는 4일 후 만료되며 서버의 자동 정리 절차로 삭제합니다. 만료 즉시 물리적으로 삭제되는 것은 아닙니다.</p>
+          <p>개별 계정을 구분할 수 없는 날짜별·누적 숫자 합계는 서비스 운영 통계로 보관합니다. 탈퇴 후 다시 가입하면 새로운 계정 이용으로 집계할 수 있습니다. 집계는 관리자만 확인할 수 있으며 과거 방문을 소급해 만들지 않습니다.</p>
+        </div>
+      </section>
       {sections.map((section) => (
         <div key={section.title} style={{ marginBottom: 28 }}>
           <h2 style={{ fontSize: 15, fontWeight: 700, color: '#1A3C6E', marginBottom: 8 }}>

@@ -3,30 +3,40 @@ import { randomBytes } from 'crypto';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineString } from 'firebase-functions/params';
 import { INTERNAL_ADMIN_UID } from './internalEntitlements';
+import { VISIT_STATS_ROOT, VISIT_RECEIPTS, VISIT_LIMITS, VISIT_DAILY_ACCOUNTS } from './visitStatsRetention';
 import { koreaDay, recentDays, pseudonym, validViewId } from './visitStatsCore';
 
 // Deployment configuration only. Never accept exclusions or identity from request.data.
 const excludedUids = defineString('VISIT_STATS_EXCLUDED_UIDS', { default: '', description: '방문 통계 제외 테스트 UID 목록(쉼표 구분)' });
+const collectionStart = defineString('VISIT_STATS_COLLECTION_START', { default: '2026-12-11T00:00:00+09:00', description: '개인정보 안내 사전고지 후 집계 시작 시각' });
+export function visitCollectionStartsAt(): string {
+  const value = collectionStart.value();
+  if (!Number.isFinite(Date.parse(value))) throw new HttpsError('failed-precondition', '집계 시작 설정을 확인해 주세요.');
+  return new Date(value).toISOString();
+}
 const options = { region: 'asia-northeast3', maxInstances: 10 };
-const root = () => admin.firestore().collection('privateVisitStats').doc('v1');
+const root = () => admin.firestore().doc(VISIT_STATS_ROOT);
 
 export async function recordVisit(uid: string, viewId: unknown, now = new Date(), ageMs = 0) {
   if (!uid) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
   if (!validViewId(viewId)) throw new HttpsError('invalid-argument', '잘못된 화면 식별자입니다.');
   if (!Number.isSafeInteger(ageMs) || ageMs < 0 || ageMs > 72 * 3600_000) throw new HttpsError('invalid-argument', '화면 기록의 유효기간이 지났습니다.');
   if (uid === INTERNAL_ADMIN_UID || excludedUids.value().split(',').map(s => s.trim()).includes(uid)) return { excluded: true };
+  if (now.getTime() < Date.parse(visitCollectionStartsAt())) return { scheduled: true };
   const ref = root();
   return admin.firestore().runTransaction(async tx => {
+    const owner = await tx.get(admin.firestore().doc(`users/${uid}`));
+    if (!owner.exists || owner.data()?.accountStatus === 'pending_deletion' || owner.data()?.deletionStartedAt) return { excluded: true };
     const summary = await tx.get(ref);
     const data = summary.data();
     const salt = data?.salt ?? randomBytes(32).toString('hex');
     const account = pseudonym(uid, salt);
     const day = koreaDay(now);
-    const eventRef = ref.collection('events').doc(pseudonym(`${account}:${viewId}`, salt));
+    const eventRef = ref.collection(VISIT_RECEIPTS).doc(pseudonym(`${account}:${viewId}`, salt));
     const memberRef = ref.collection('accounts').doc(account);
     const dailyRef = ref.collection('days').doc(day);
-    const dailyMemberRef = dailyRef.collection('accounts').doc(account);
-    const limitRef = ref.collection('limits').doc(account);
+    const dailyMemberRef = ref.collection(VISIT_DAILY_ACCOUNTS).doc(`${day}_${account}`);
+    const limitRef = ref.collection(VISIT_LIMITS).doc(account);
     const [event, member, daily, dailyMember, limit] = await Promise.all([
       tx.get(eventRef), tx.get(memberRef), tx.get(dailyRef), tx.get(dailyMemberRef), tx.get(limitRef),
     ]);
@@ -45,10 +55,10 @@ export async function recordVisit(uid: string, viewId: unknown, now = new Date()
       accounts: (daily.data()?.accounts ?? 0) + (dailyMember.exists ? 0 : 1),
       views: (daily.data()?.views ?? 0) + 1,
     });
-    if (!dailyMember.exists) tx.create(dailyMemberRef, { visited: true });
-    tx.set(limitRef, { windowStart, windowViews: windowViews + 1, expireAt: admin.firestore.Timestamp.fromMillis(now.getTime() + 2 * 86400_000) });
+    if (!dailyMember.exists) tx.create(dailyMemberRef, { account, expireAt: admin.firestore.Timestamp.fromMillis(now.getTime() + 3 * 86400_000) });
+    tx.set(limitRef, { account, windowStart, windowViews: windowViews + 1, expireAt: admin.firestore.Timestamp.fromMillis(now.getTime() + 2 * 86400_000) });
     // Keep minimal receipts to deduplicate even a delayed retry across midnight.
-    tx.create(eventRef, { expireAt: admin.firestore.Timestamp.fromMillis(now.getTime() + 4 * 86400_000) });
+    tx.create(eventRef, { account, expireAt: admin.firestore.Timestamp.fromMillis(now.getTime() + 4 * 86400_000) });
     return { recorded: true };
   });
 }
@@ -71,7 +81,7 @@ export async function readVisitStats(uid: string | undefined, now = new Date()) 
       today: rows[29],
       week: { accounts: weekly.data().count, views: rows.slice(-7).reduce((sum, row) => sum + row.views, 0) },
       total: { accounts: summary.data()?.accounts ?? 0, views: summary.data()?.views ?? 0 },
-      days: rows, startedAt: summary.data()?.startedAt ?? null, checkedAt: now.toISOString(),
+      days: rows, collectionStartsAt: visitCollectionStartsAt(), startedAt: summary.data()?.startedAt ?? null, checkedAt: now.toISOString(),
     };
   }, { readOnly: true });
 }

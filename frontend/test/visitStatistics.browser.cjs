@@ -16,7 +16,7 @@ const puppeteer = require('../../functions/node_modules/puppeteer');
     import {VisitStatistics} from './src/app/components/VisitStatistics';
     Object.defineProperty(crypto,'randomUUID',{value:undefined});
     window.uid='${admin}'; window.calls=[]; window.fail=false;window.verified=true;window.providers=[];window.viewError=null;
-    window.stats={today:{accounts:15,views:20},week:{accounts:25,views:50},total:{accounts:30,views:100},startedAt:'2026-12-01T15:00:00Z',checkedAt:'2026-12-03T03:00:00Z',days:Array.from({length:30},(_,i)=>({date:new Date(Date.UTC(2026,10,4+i)).toISOString().slice(0,10),accounts:15,views:20}))};
+    window.stats={collectionStartsAt:'2026-12-01T00:00:00+09:00',today:{accounts:15,views:20},week:{accounts:25,views:50},total:{accounts:30,views:100},startedAt:'2026-12-01T15:00:00Z',checkedAt:'2026-12-03T03:00:00Z',days:Array.from({length:30},(_,i)=>({date:new Date(Date.UTC(2026,10,4+i)).toISOString().slice(0,10),accounts:15,views:20}))};
     const root=createRoot(document.getElementById('root'));
     function Screen(){window.navigate=useNavigate();const {pathname}=useLocation();useEffect(()=>{if(pathname==='/redirect')window.navigate('/v2',{replace:true})},[pathname]); return <><VisitTracker/><VisitStatistics/></>}
     window.render=()=>root.render(<StrictMode><MemoryRouter initialEntries={['/v2']}><Screen/></MemoryRouter></StrictMode>);
@@ -58,6 +58,9 @@ const puppeteer = require('../../functions/node_modules/puppeteer');
     await new Promise(r=>setTimeout(r,100)); assert.equal(await count(),4,'background request excluded');
     await page.evaluate(()=>{Object.defineProperty(document,'visibilityState',{configurable:true,value:'visible'});document.dispatchEvent(new Event('visibilitychange'));});
     await page.waitForFunction(()=>calls.filter(c=>c.name==='recordServiceView').length===5);
+    await page.evaluate(()=>{stats.collectionStartsAt='2026-12-11T00:00:00+09:00';stats.startedAt=null;document.querySelector('button').click()});
+    await page.waitForFunction(()=>document.body.innerText.includes('개인정보 안내 사전고지 기간입니다'));
+    assert((await page.$eval('body',e=>e.innerText)).includes('2026. 12. 11.'));
     await page.evaluate(()=>{fail=true;document.querySelector('button').click()});
     await page.waitForSelector('[role=alert]');
     await page.evaluate(()=>{uid='ordinary';render()});
