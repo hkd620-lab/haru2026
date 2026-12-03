@@ -621,9 +621,9 @@ export function LandingPage() {
       <section className="lp-section lp-sayu" id="sayu">
         <div className="lp-wrap">
           <div className="lp-cap">SAYU · 사유, 사용자의 글을 위한 원칙</div>
-          <h2 className="lp-h2">내 글을 바탕으로,<br />원하는 만큼 다듬습니다.</h2>
+          <h2 className="lp-h2">내 글의 뜻을 지키며,<br />자연스럽게 다듬습니다.</h2>
           <p className="lp-sayu__lead">
-            약은 원문의 문장과 흐름을 정돈합니다. 강은 원문에 있는 사실과 감정만 더 풍성하게 풀어 씁니다.
+            원문의 내용과 뜻을 유지하며 문장과 흐름을 자연스럽게 다듬습니다.
             결과를 확인하고 필요한 부분을 고쳐 저장해 주세요.
           </p>
           <div className="lp-sayu__rules">
@@ -639,8 +639,8 @@ export function LandingPage() {
             </div>
             <div className="lp-rule">
               <div className="lp-rule__badge lp-rule__badge--yes"><Icon name="check" size={22} sw={2.4} /></div>
-              <div className="lp-rule__title">다듬기 정도를 선택할 수 있습니다</div>
-              <p className="lp-rule__desc">약은 간결하게 정돈하고, 강은 형식에 맞춰 더 풍성하게 표현합니다.</p>
+              <div className="lp-rule__title">다듬은 결과를 직접 확인합니다</div>
+              <p className="lp-rule__desc">기록 형식에 맞춰 문장을 정돈하고, 다듬은 결과를 확인한 뒤 저장합니다.</p>
             </div>
           </div>
         </div>
