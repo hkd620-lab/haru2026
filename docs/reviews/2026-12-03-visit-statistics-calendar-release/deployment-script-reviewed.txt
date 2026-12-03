@@ -1,0 +1,62 @@
+from pathlib import Path
+import subprocess,json,re,tempfile,os,datetime
+os.umask(0o077)
+ROOT=Path('/private/tmp/haru-visit-statistics-calendar')
+PROJECT='haru2026-8abb8'; REGION='asia-northeast3'; NAME='getVisitStatistics'
+CODE='ceba0ea336e1039e4036c6b6bb69a2c298adea89'
+PROOF=Path('/private/tmp/haru-visit-calendar-deploy-proof.json')
+proof={'sourceCode':CODE,'project':PROJECT,'region':REGION,'function':NAME,'startedAt':datetime.datetime.now(datetime.timezone.utc).isoformat()}
+def run(args):
+ r=subprocess.run(args,cwd=ROOT,capture_output=True,text=True)
+ if r.returncode: raise RuntimeError('Command failed: '+args[0]+' '+args[1])
+ return r.stdout
+def cloud():return json.loads(run(['gcloud','functions','describe',NAME,'--gen2','--region='+REGION,'--project='+PROJECT,'--format=json']))
+def safe(d):
+ s=d.get('serviceConfig',{})
+ return {'name':d['name'],'state':d.get('state'),'runtime':d.get('buildConfig',{}).get('runtime'),'revision':s.get('revision'),'updateTime':d.get('updateTime'),'allTrafficOnLatestRevision':s.get('allTrafficOnLatestRevision')}
+def save():PROOF.write_text(json.dumps(proof,ensure_ascii=False,indent=2)+'\n')
+try:
+ assert not run(['git','status','--porcelain','--untracked-files=no']).strip()
+ afterreview=run(['git','diff','--name-status',CODE+'..HEAD']).splitlines()
+ assert all(x.startswith('A\tdocs/reviews/') for x in afterreview)
+ assert not run(['git','diff','--name-only','caa652d6691f763c83e82beb8c63474d300220f0..HEAD','--','functions','firebase.json']).strip()
+ run(['git','fetch','origin','main']);run(['git','merge-base','--is-ancestor','origin/main','HEAD'])
+ pr=json.loads(run(['gh','pr','view','484','--json','state,headRefOid,statusCheckRollup,comments']))
+ assert pr['state']=='OPEN' and pr['headRefOid']==run(['git','rev-parse','HEAD']).strip()
+ assert pr['statusCheckRollup'] and all(x.get('status')=='COMPLETED' and x.get('conclusion') in ['SUCCESS','NEUTRAL','SKIPPED'] for x in pr['statusCheckRollup'])
+ summary=next(x['body'] for x in pr['comments'] if 'codex-review-state:v1' in x['body'])
+ review=json.loads(re.search(r'codex-review-state:v1 (\{[^\n]+\}) -->',summary).group(1))['code_review']
+ assert review['commit_sha'] in [CODE,pr['headRefOid']] and review['status']=='completed' and review['has_any_findings'] is False and review['has_unresolved_findings'] is False
+ before=cloud();proof['before']=safe(before)
+ env=before.get('serviceConfig',{}).get('environmentVariables',{})
+ reserved={'EVENTARC_CLOUD_EVENT_SOURCE','FUNCTION_SIGNATURE_TYPE','FUNCTION_TARGET','LOG_EXECUTION_ID','K_SERVICE','K_REVISION','K_CONFIGURATION','PORT'}
+ prefixes=('FIREBASE_','GCLOUD_','GCP_','GOOGLE_','X_GOOGLE_','EXT_','FUNCTION_')
+ preserved={k:v for k,v in env.items() if k not in reserved and not k.startswith(prefixes)}
+ assert preserved.get('VISIT_STATS_COLLECTION_START')=='2026-12-11T00:00:00+09:00'
+ proof['sourceHead']=pr['headRefOid'];proof['beforeUserEnvCount']=len(preserved);save()
+ with tempfile.TemporaryDirectory(prefix='haru-calendar-private-config-',dir='/private/tmp') as tmp:
+  directory=Path(tmp);os.chmod(directory,0o700)
+  dotenv=directory/('.env.'+PROJECT)
+  dotenv.write_text(''.join(k+'='+json.dumps(v,ensure_ascii=False)+'\n' for k,v in preserved.items()));os.chmod(dotenv,0o600)
+  config=directory/'firebase.json'
+  config.write_text(json.dumps({'functions':[{'source':str(ROOT/'functions'),'codebase':'default','configDir':str(directory),'runtime':'nodejs22','ignore':['node_modules','.git','firebase-debug.log','firebase-debug.*.log'],'predeploy':['npm --prefix "$RESOURCE_DIR" run build']}]}))
+  print('Deploying only getVisitStatistics / asia-northeast3 / nodejs22',flush=True)
+  r=subprocess.run(['firebase','deploy','--config',str(config),'--only','functions:'+NAME,'--project',PROJECT,'--non-interactive'],cwd=ROOT,capture_output=True,text=True)
+  output=r.stdout+'\n'+r.stderr
+  for value in preserved.values():
+   if value:output=output.replace(value,'[REDACTED]')
+  output=re.sub(r'(?:AIza[0-9A-Za-z_-]{25,}|ya29\.[0-9A-Za-z_-]+|gh[pousr]_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]+)','[REDACTED]',output)
+  Path('/private/tmp/haru-visit-calendar-deploy-sanitized.log').write_text(output)
+  assert r.returncode==0,'Targeted deployment failed; sanitized log retained'
+ after=cloud();proof['after']=safe(after)
+ actual=after.get('serviceConfig',{}).get('environmentVariables',{})
+ assert all(actual.get(k)==v for k,v in preserved.items())
+ assert before.get('serviceConfig',{}).get('secretEnvironmentVariables',[])==after.get('serviceConfig',{}).get('secretEnvironmentVariables',[])
+ assert after.get('state')=='ACTIVE' and after.get('buildConfig',{}).get('runtime')=='nodejs22'
+ service=after['serviceConfig']['service'].split('/')[-1]
+ traffic=json.loads(run(['gcloud','run','services','describe',service,'--region='+REGION,'--project='+PROJECT,'--format=json(status.latestReadyRevisionName,status.traffic)']))
+ proof['traffic']=traffic['status'];assert sum(x.get('percent',0) for x in traffic['status'].get('traffic',[]) if x.get('revisionName')==after['serviceConfig']['revision'])==100
+ proof.update(environmentPreserved=True,secretBindingsPreserved=True,temporaryConfigRemoved=True,status='VERIFIED',completedAt=datetime.datetime.now(datetime.timezone.utc).isoformat());save()
+ print(json.dumps(proof,ensure_ascii=False),flush=True)
+except Exception as e:
+ proof.update(status='FAILED',errorType=type(e).__name__);save();print('Deployment stopped: '+type(e).__name__,flush=True);raise SystemExit(1)

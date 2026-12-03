@@ -63,21 +63,47 @@ export async function recordVisit(uid: string, viewId: unknown, now = new Date()
   });
 }
 
-export async function readVisitStats(uid: string | undefined, now = new Date()) {
+// Count current Auth registrations, including administrators; return no account details.
+export async function countRegisteredAccounts(): Promise<number> {
+  let count = 0;
+  let pageToken: string | undefined;
+  do {
+    const page = await admin.auth().listUsers(1000, pageToken);
+    count += page.users.length;
+    pageToken = page.pageToken;
+  } while (pageToken);
+  return count;
+}
+
+export async function readVisitStats(uid: string | undefined, now = new Date(), month?: unknown) {
   if (!uid) throw new HttpsError('unauthenticated', '로그인이 필요합니다.');
   if (uid !== INTERNAL_ADMIN_UID) throw new HttpsError('permission-denied', '관리자만 확인할 수 있습니다.');
+  const calendarMonth = month === undefined ? koreaDay(now).slice(0, 7) : month;
+  if (typeof calendarMonth !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(calendarMonth) || calendarMonth < '2000-01' || calendarMonth > koreaDay(now).slice(0, 7)) {
+    throw new HttpsError('invalid-argument', '조회할 월을 확인해 주세요.');
+  }
+  const [year, monthNumber] = calendarMonth.split('-').map(Number);
+  const calendarDates = Array.from({ length: new Date(Date.UTC(year, monthNumber, 0)).getUTCDate() }, (_, i) => `${calendarMonth}-${String(i + 1).padStart(2, '0')}`);
+  // An Auth outage must not hide the independently stored visit aggregates.
+  const registeredAccounts = await countRegisteredAccounts().catch(() => null);
   const ref = root();
   const days = recentDays(now, 30);
   // A single read-only transaction gives summary, unique accounts and daily rows one snapshot.
   return admin.firestore().runTransaction(async tx => {
     const summary = await tx.get(ref);
     const daily = await tx.get(ref.collection('days').where(admin.firestore.FieldPath.documentId(), '>=', days[0]).where(admin.firestore.FieldPath.documentId(), '<=', days[29]));
+    const calendar = await tx.get(ref.collection('days').where(admin.firestore.FieldPath.documentId(), '>=', calendarDates[0]).where(admin.firestore.FieldPath.documentId(), '<=', calendarDates[calendarDates.length - 1]));
     const weekly = await tx.get(ref.collection('accounts').where('lastDay', '>=', days[23]).count());
     const rows = days.map(date => {
       const d = daily.docs.find(item => item.id === date)?.data();
       return { date, accounts: d?.accounts ?? 0, views: d?.views ?? 0 };
     });
     return {
+      registeredAccounts, calendarMonth,
+      calendarDays: calendarDates.map(date => {
+        const row = calendar.docs.find(item => item.id === date)?.data();
+        return { date, accounts: row?.accounts ?? 0, views: row?.views ?? 0 };
+      }),
       today: rows[29],
       week: { accounts: weekly.data().count, views: rows.slice(-7).reduce((sum, row) => sum + row.views, 0) },
       total: { accounts: summary.data()?.accounts ?? 0, views: summary.data()?.views ?? 0 },
@@ -94,4 +120,4 @@ export const recordServiceView = onCall(options, request => {
   if (typeof request.data?.ageMs !== 'number') throw new HttpsError('invalid-argument', '화면 시각이 필요합니다.');
   return recordVisit(request.auth.uid, request.data?.viewId, new Date(), request.data.ageMs);
 });
-export const getVisitStatistics = onCall(options, request => readVisitStats(request.auth?.uid));
+export const getVisitStatistics = onCall(options, request => readVisitStats(request.auth?.uid, new Date(), request.data?.month));

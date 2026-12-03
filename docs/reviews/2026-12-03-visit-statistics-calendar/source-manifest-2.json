@@ -1,0 +1,7 @@
+{
+  "frontend/src/app/components/VisitStatistics.tsx": "b84a6d85e1cfb417ad27da36d6dc38ce3f24601356aad3a23fa1bf20d38d6811",
+  "frontend/src/app/components/VisitTracker.tsx": "73c4101d3f689fd8700b3e2c27d357389e0fdc13440313d5351318f5620101ee",
+  "frontend/test/visitStatistics.browser.cjs": "2cbe66f86ab28558e077ec0b0fec17f9a2ea0694df6cc10861f5806a23df4ad6",
+  "functions/src/visitStats.ts": "80df43dbb294c117a148749a7c6a46561710b775c32ed7ba3ca5a4f2bd0921d7",
+  "functions/test/visitStats.emulator.test.cjs": "002f74fcbfd6d3cc60747ed8cdd4c1b72196eaa1725f6076dc7c3867037c656d"
+}
