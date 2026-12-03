@@ -1644,7 +1644,7 @@ export function FormatModal({ isOpen, onClose, format, recordId, initialData = {
     setSayuMode(mode);
     setPolishStrength(strength);
     setIsPolishing(true);
-    toast.info(`${getFormatDisplayName(format)} AI 다듬기를 시작합니다... (${strength === 'STRONG' ? '강' : '약'})`);
+    toast.info(`${getFormatDisplayName(format)} AI 다듬기를 시작합니다...${showSingleDiaryPolish ? '' : (strength === 'STRONG' ? ' (강)' : ' (약)')}`);
 
     try {
       const functions = getFunctions(undefined, 'asia-northeast3');
