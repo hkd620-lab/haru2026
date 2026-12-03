@@ -1,7 +1,7 @@
 .haru-install-banner {
   box-sizing: border-box;
   position: relative;
-  padding: 14px max(16px, env(safe-area-inset-right)) 14px max(16px, env(safe-area-inset-left));
+  padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
   background: #fff3bf;
   color: #293517;
   border-bottom: 3px solid #4a5a2c;
@@ -24,7 +24,7 @@
   border: 0;
   border-radius: 10px;
   padding: 12px 18px;
-  min-height: 48px;
+  min-height: 44px;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
@@ -39,7 +39,6 @@
 @media (max-width: 480px) {
   .haru-install-banner__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
   .haru-install-banner strong { font-size: 17px; line-height: 1.4; display: block; }
-  .haru-install-banner__row p { display: none; }
   .haru-install-banner button { padding: 10px 12px; font-size: 14px; }
 }
 @media print { .haru-install-banner { display: none !important; } }

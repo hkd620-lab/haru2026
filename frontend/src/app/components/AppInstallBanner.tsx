@@ -53,21 +53,21 @@ export function AppInstallBanner() {
     <aside ref={bannerRef} className="haru-install-banner no-print" aria-label="앱 설치 안내">
       <div className="haru-install-banner__row">
         <div>
-          <strong>haru2026을 앱으로 설치하세요</strong>
-          <p>홈 화면에서 한 번에 열고 기록하세요.</p>
+          <strong>앱으로 더 편하게</strong>
         </div>
         <button type="button" onClick={install} disabled={busy}
           aria-expanded={showGuide} aria-controls={showGuide ? "haru-install-guide" : undefined}>
-          {busy ? '설치창 여는 중…' : installEvent ? '앱 설치하기' : '설치 방법 보기'}
+          {busy ? '여는 중…' : installEvent ? '앱 설치' : '설치 방법'}
         </button>
       </div>
       {showGuide && <div id="haru-install-guide" className="haru-install-banner__guide">
         {ios
-          ? <p>Safari에서 이 페이지를 열고, 공유 버튼 → ‘홈 화면에 추가’를 선택하세요.</p>
+          ? <p>Safari 공유 → 홈 화면에 추가</p>
           : safari
-          ? <p>Safari의 ‘파일’ 메뉴 → ‘Dock에 추가’를 선택하세요. 메뉴에 없다면 최신 Safari 또는 Chrome에서 열어 주세요.</p>
-          : <p>Chrome 또는 Samsung Internet에서 이 페이지를 열고, 메뉴(⋮ 또는 ☰) → ‘앱 설치’ 또는 ‘홈 화면에 추가’를 선택하세요. 컴퓨터에서는 주소창의 설치 아이콘이나 브라우저 메뉴를 확인하세요.</p>}
-        <p>다른 앱 안에서 보고 계시면 메뉴에서 ‘브라우저로 열기’를 먼저 선택하세요. 이미 설치했다면 홈 화면의 haru2026 아이콘으로 열어 주세요.</p>
+          ? <p>Safari 파일 → Dock에 추가</p>
+          : <p>Chrome·삼성 인터넷 메뉴 → 앱 설치 또는 홈 화면에 추가</p>}
+        <p>카카오톡 등에서는 ‘브라우저로 열기’를 먼저 눌러 주세요.</p>
+        <p>이미 설치했다면 앱 아이콘으로 열어 주세요.</p>
       </div>}
     </aside>
   );
