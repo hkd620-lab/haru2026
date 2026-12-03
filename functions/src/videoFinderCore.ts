@@ -670,7 +670,7 @@ export function relevanceTerms(query: string): string[] {
   // Exclusions/operators must keep YouTube's semantics; do not reinterpret them as positive terms.
   const positive = query.replace(/(?:^|\s)-(?:"[^"]*"|\S+)/gu, ' ');
   return [...new Set((normalize(positive).match(/[\p{L}\p{N}]+/gu) ?? [])
-    .map(word => /[가-힣]{3,}/u.test(word) ? word.replace(/(?:에게|에서|으로|께서|처럼|의|를|을|이|가|은|는)$/u, '') : word)
+    .map(word => /[가-힣]{3,}/u.test(word) ? word.replace(/(?:에게|에서|으로|께서|처럼|의|를|을|은|는)$/u, '') : word)
     .filter(word => word.length >= 2 && !STOP.has(word)))].slice(0, 32);
 }
 export function metadataRelevance(query: string, video: RelevanceCandidate): number {
@@ -950,7 +950,7 @@ export interface VideoFinderStore {
 
 export interface YouTubeClient {
   search(params: Record<string, string>): Promise<SearchResponse>;
-  videoDetails(videoIds: string[], scope?: VideoSearchScope, candidates?: readonly SearchCandidate[], includeFullDescription?: boolean): Promise<Record<string, VideoMeta>>;
+  videoDetails(videoIds: string[], scope?: VideoSearchScope, candidates?: readonly SearchCandidate[], includeFullDescription?: boolean, requirePlayable?: boolean): Promise<Record<string, VideoMeta>>;
 }
 
 export type VideoFinderDeps = {
@@ -1104,13 +1104,14 @@ export function createVideoFinderService(deps: VideoFinderDeps) {
 
     const lookup = async (videoIds: string[]) => {
       const retainedScope = judgeSearch && scope === 'chanson-english-subtitles' ? undefined : scope;
-      const details = videoIds.length ? await youtube.videoDetails(videoIds, retainedScope, broadChanson ? candidates : undefined, true) : {};
+      const details = videoIds.length ? await youtube.videoDetails(videoIds, retainedScope, broadChanson ? candidates : undefined, true, Boolean(judgeSearch)) : {};
       return videoIds.map((id) => details[id]).filter(Boolean) as VideoMeta[];
     };
     let matched = await lookup(ids);
+    const retrievalQuery = [filters.query, intent?.query, intent?.movieTitle].filter(Boolean).join(' ');
     let judgmentNotice = '';
     let priority: ((a: VideoMeta, b: VideoMeta) => number) | undefined = filters.sort === 'relevance' && !scope && !hasSearchOperators(filters.query)
-      ? (a, b) => metadataRelevance(filters.query, b) - metadataRelevance(filters.query, a) : undefined;
+      ? (a, b) => metadataRelevance(retrievalQuery, b) - metadataRelevance(retrievalQuery, a) : undefined;
     if (judgeSearch) {
       const captionCondition = englishCaptionCondition(filters.query);
       const englishRequired = captionCondition !== undefined;
@@ -1165,7 +1166,7 @@ export function createVideoFinderService(deps: VideoFinderDeps) {
       const otherCandidates = eligibleVideos.filter((video) => !classifyReference(video));
       otherCandidates.sort((a, b) =>
         Number(captionStatus(b) === 'evidence') - Number(captionStatus(a) === 'evidence')
-        || (hasSearchOperators(filters.query) ? 0 : metadataRelevance(filters.query, b) - metadataRelevance(filters.query, a)));
+        || (hasSearchOperators(filters.query) ? 0 : metadataRelevance(retrievalQuery, b) - metadataRelevance(retrievalQuery, a)));
       const shortlist = knownReferences.concat(otherCandidates).slice(0, SEARCH_JUDGE_LIMIT);
       const verifiedMetadataCount = matched.length;
       try {
@@ -1190,8 +1191,9 @@ export function createVideoFinderService(deps: VideoFinderDeps) {
             : /배경음악|영화\s*음악|촬영|풍경|\b(?:cinematography|soundtrack|film score|scenery)\b/iu;
           const marked = [video.title, video.description].find((part) => pattern.test(part));
           const offset = marked ? Math.max(0, marked.search(pattern) - 70) : 0;
-          const searchEvidence = marked?.slice(offset, offset + 200)
-            ?? metadataEvidence(filters.query, video.description || video.title, 200);
+          const excerpt = metadataEvidence(retrievalQuery, video.description || video.title, 200);
+          const searchEvidence = englishRequired && marked ? marked.slice(offset, offset + 200)
+            : relevanceTerms(retrievalQuery).some(term => normalize(excerpt).includes(term)) ? excerpt : undefined;
           return [{ ...video, description: cleanText(video.description, 300), searchNeedsReview, ...(searchEvidence ? { searchEvidence } : {}) }];
         });
         priority = (a, b) =>

@@ -913,7 +913,7 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
                               )}
                               <h3 className="mt-2 break-words text-lg font-bold leading-7">{video.title}</h3>
                               {video.searchNeedsReview && <p className="mt-1 text-sm font-semibold text-[#5d4820]">조건 확인 필요</p>}
-                              {video.searchEvidence && <p className="mt-1 break-words text-sm text-[#46524a]">영상에 표시된 근거 · {video.searchEvidence}</p>}
+                              {video.searchEvidence && <p className="mt-1 break-words text-sm text-[#46524a]">제목·설명 단서 · {video.searchEvidence}</p>}
                               <MetaLine meta={video} />
                               <div className="mt-3 flex flex-wrap gap-2">
                                 <WatchLink videoId={video.videoId} title={video.title} />

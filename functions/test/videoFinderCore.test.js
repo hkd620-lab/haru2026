@@ -119,8 +119,9 @@ function fakeYouTube({ searchPages = [], details } = {}) {
       i += 1;
       return typeof page === 'function' ? page(params) : page;
     },
-    async videoDetails(ids, scope, candidates, includeFullDescription) {
+    async videoDetails(ids, scope, candidates, includeFullDescription, requirePlayable) {
       calls.details.push(ids);
+      (calls.detailOptions ??= []).push({includeFullDescription, requirePlayable});
       if (this.gate) await this.gate;
       const out = {};
       for (const id of ids) {
@@ -1433,4 +1434,36 @@ test('일반 검색도 설명에만 있는 내용 단서를 비교하되 별도 
   assert.equal(r.videos[0].videoId,ids[1]); assert.equal(r.videos[1].videoId,ids[2]);
   assert.equal(r.videos.length,3); assert(r.videos.every(v=>v.description.length<=300));
   assert.equal(yt.calls.search.length,1);
+});
+
+
+test('불확실한 후보에 요청 단서가 없으면 설명을 검색 근거로 표시하지 않는다', async () => {
+  const video=meta(vid(450),{title:'오늘의 연주',description:'반갑습니다. 음악을 감상하세요.'});
+  const svc=createVideoFinderService({store:memoryStore(), youtube:fakeYouTube({searchPages:[items([video.videoId])],details:()=>video}), now:()=>NOW,
+    judgeSearch:async()=>[{videoId:video.videoId,match:0.5,conflict:0.1}]});
+  const result=await svc.search('uidA',{filters:{...baseFilters,query:'변우식 바람의 노래 양지'},searchAiConsentVersion:core.SEARCH_JEV_CONSENT_VERSION});
+  assert.equal(result.videos[0].searchNeedsReview,true);
+  assert.equal(result.videos[0].searchEvidence,undefined);
+});
+
+test('일반 검색은 설명 전체만 추가로 받고 기존 재생 가능 필터 범위는 넓히지 않는다', async () => {
+  const yt=fakeYouTube({searchPages:[items([vid(460),vid(461),vid(462)])]});
+  await service(memoryStore(),yt).search('uidA',{filters:baseFilters});
+  assert.deepEqual(yt.calls.detailOptions[0],{includeFullDescription:true,requirePlayable:false});
+  const ai=createVideoFinderService({store:memoryStore(),youtube:yt,now:()=>NOW,judgeSearch:async(_uid,input)=>input.videos.map(v=>positiveJudgment(v.videoId))});
+  await ai.search('uidA',{filters:baseFilters,searchAiConsentVersion:core.SEARCH_JEV_CONSENT_VERSION});
+  assert.deepEqual(yt.calls.detailOptions[1],{includeFullDescription:true,requirePlayable:true});
+  assert(core.relevanceTerms('고양이 영상').includes('고양이'));
+  assert(core.metadataRelevance('고양이',meta(vid(460),{title:'고양시 소식'}))===0);
+});
+
+test('내용에서 해석한 작품명도 후보 선별에 반영하지만 판정은 사용자 원문을 보존한다', async()=>{
+  const ids=Array.from({length:16},(_,n)=>vid(470+n));
+  const yt=fakeYouTube({searchPages:[items(ids)],details:id=>meta(id,{title:id===ids[15]?'인셉션 공식 예고편':'꿈 영화 추천',description:''})});
+  let judged;
+  const query='꿈 속에 들어가 기업 후계자에게 생각을 심는 영화 예고편';
+  const svc=createVideoFinderService({store:memoryStore(),youtube:yt,now:()=>NOW,interpretSearch:async()=>({query:'인셉션 영화 예고편',movieTitle:'인셉션',recentDays:0}),
+    judgeSearch:async(_uid,input)=>{judged=input;return input.videos.map(v=>positiveJudgment(v.videoId));}});
+  await svc.search('uidA',{filters:{...baseFilters,query},searchAiConsentVersion:core.SEARCH_JEV_CONSENT_VERSION});
+  assert.equal(judged.query,query);assert.equal(judged.videos[0].videoId,ids[15]);
 });

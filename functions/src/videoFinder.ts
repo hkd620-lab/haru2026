@@ -141,15 +141,15 @@ function createYouTubeClient(apiKey: string): YouTubeClient & VideoInfoClient {
       }
       return null;
     },
-    async videoDetails(videoIds, scope, candidates, includeFullDescription) {
+    async videoDetails(videoIds, scope, candidates, includeFullDescription, requirePlayable = includeFullDescription) {
       const unique = videoIds.filter((id, index) => videoIds.indexOf(id) === index);
       const result: Record<string, VideoMeta> = {};
       for (let i = 0; i < unique.length; i += 50) {
         const piece = unique.slice(i, i + 50);
-        const part = includeFullDescription ? 'snippet,statistics,contentDetails,status' : 'snippet,statistics,contentDetails';
+        const part = requirePlayable ? 'snippet,statistics,contentDetails,status' : 'snippet,statistics,contentDetails';
         const data = await request('videos', { part, id: piece.join(','), maxResults: '50' });
         for (const item of Array.isArray(data.items) ? data.items : []) {
-          if (includeFullDescription) {
+          if (requirePlayable) {
             const restrictions = item?.contentDetails?.regionRestriction;
             if (item?.status?.privacyStatus !== 'public' || item?.status?.uploadStatus !== 'processed'
               || (Array.isArray(restrictions?.allowed) && !restrictions.allowed.includes('KR'))
