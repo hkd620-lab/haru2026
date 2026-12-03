@@ -47,10 +47,11 @@ export function VisitTracker() {
     const initial = window.setTimeout(() => { void send(true); }, 300);
     const retry = () => { void send(); };
     const activity = () => { void send(true); };
+    const interaction = () => { if (view.day !== koreaDay()) void send(true); };
     document.addEventListener('visibilitychange', activity);
     window.addEventListener('online', activity);
-    window.addEventListener('pointerdown', activity);
-    window.addEventListener('keydown', activity);
+    window.addEventListener('pointerdown', interaction);
+    window.addEventListener('keydown', interaction);
     const timer = window.setInterval(retry, 30_000);
     return () => {
       disposed = true;
@@ -58,8 +59,8 @@ export function VisitTracker() {
       clearTimeout(initial);
       document.removeEventListener('visibilitychange', activity);
       window.removeEventListener('online', activity);
-      window.removeEventListener('pointerdown', activity);
-      window.removeEventListener('keydown', activity);
+      window.removeEventListener('pointerdown', interaction);
+      window.removeEventListener('keydown', interaction);
     };
   }, [user?.uid, user?.emailVerified, user?.providerIds?.join(','), loading, pathname]);
   return null;
