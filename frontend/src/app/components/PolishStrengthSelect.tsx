@@ -42,11 +42,11 @@ export function PolishStrengthSelect({ onChange, disabled = false, essay = false
     };
     toast.custom(() => (
       <div className="w-[min(92vw,420px)] rounded-xl border border-[#bfd1e8] bg-white p-4 text-left shadow-xl">
-        <p className="text-base font-bold text-[#1A3C6E]">{essay ? (strength === 'WEAK' ? '에세이 약 · 원문 복원' : '에세이 강 · 창작 3/5') : '원문을 살려 다듬기'}</p>
+        <p className="text-base font-bold text-[#1A3C6E]">{essay ? (strength === 'WEAK' ? '에세이 약' : '에세이 강') : '원문을 살려 다듬기'}</p>
         <p className="mt-2 text-sm leading-6 text-[#374151]">
-          {essay && strength === 'STRONG'
-            ? '원문의 사건·인물·핵심 뜻을 지키며 창작 수준 5 중 3으로 묘사와 문장 전개, 비유와 성찰을 보완해요. 새로운 사건이나 개인 경험을 사실처럼 만들지 않아요.'
-            : (essay ? '현재 일기의 강 다듬기처럼 원문 내용을 늘리지 않고 오타와 거친 문장을 자연스럽게 복원해요. 인물과 행동의 관계, 숫자와 부정 표현은 유지해요.' : '원문 내용을 늘리지 않고 오타와 거친 문장을 자연스럽게 복원해요. 인물과 행동의 관계, 숫자와 부정 표현은 유지해요.')} 결과를 확인하고 필요한 부분을 수정한 뒤 저장해 주세요.
+          {essay
+            ? (strength === 'WEAK' ? '원문 복원' : '원문 중심 창작 3/5')
+            : '원문 내용을 늘리지 않고 오타와 거친 문장을 자연스럽게 복원해요. 인물과 행동의 관계, 숫자와 부정 표현은 유지해요. 결과를 확인하고 필요한 부분을 수정한 뒤 저장해 주세요.'}
         </p>
         {!essay && <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-[#374151]">
           <input
@@ -83,10 +83,10 @@ export function PolishStrengthSelect({ onChange, disabled = false, essay = false
       <legend className="mb-2 font-semibold text-[#1A3C6E]">에세이 다듬기 방식</legend>
       <div className="grid grid-cols-2 gap-2">
         <button type="button" disabled={disabled} onClick={() => polish('WEAK')} className="min-h-11 rounded-lg border border-[#93a9c2] p-3 text-left text-[#1A3C6E] disabled:opacity-50">
-          <strong className="block">약</strong><span className="text-sm">원문 내용 그대로, 문장 복원</span>
+          <strong className="block">약</strong><span className="text-sm">원문 복원</span>
         </button>
         <button type="button" disabled={disabled} onClick={() => polish('STRONG')} className="min-h-11 rounded-lg border border-[#93a9c2] p-3 text-left text-[#1A3C6E] disabled:opacity-50">
-          <strong className="block">강</strong><span className="text-sm">원문 중심, 창작 3/5</span>
+          <strong className="block">강</strong><span className="text-sm">원문 중심 창작 3/5</span>
         </button>
       </div>
     </fieldset>
