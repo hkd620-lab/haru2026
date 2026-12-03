@@ -1,0 +1,9 @@
+독립 CC 검토 요청. 파일 수정·커밋·PR 댓글·Slack 전송 금지. 읽기와 필요한 검증만 수행하세요.
+대상 작업폴더 /Volumes/LaCie/Mac_작업/개발/haru2026-moaview-login-fix
+대상 코드 HEAD 4443790411cfa214a20af87ef57d7918156574c6, base236498d1fd758a19a3731e0790ae3ba894d011de, PR478.
+사용자는 로그인 연결 오류 수정·배포·폴드 검색 결과 앱 복귀와 모니터3종 실제 재검증을 명시 요청했습니다.
+원인 재현: 폴드 Chrome standalone 로그인 → 설치 HARU PWA → opener없음 경고. 앱에서 시작한 경로만 opener없이 HARU 기존로그인과 검색 사용으로 수정. 승인된HARU 사용자계정만 쓰고 Functions/Rules/라우터/인증정책/쿼터/모델 변경없음. 기존 팝업·postMessage 일반독립주소 방식 유지.
+검토: source6files전체diff, 검증된origin/nonce/저장요청복원, 초안만500자공개값전달·자동검색없음·AI동의보존, 기존 일반모드회귀, 앱링크v/title외자격증명전달없음, 작은폰레이아웃, 사용자승인범위, 규모와멈춤조건. 승인/수정후승인/재설계를 명시하세요. 버그는재현근거·파일위치로 보고하세요.
+검증로그 /private/tmp/moa-login-tests.log 및 /private/tmp/moa-login-build.log. 테스트18pass+기존build검사1skip(빌드후재실행예정), 정책pass. 빌드진행상태는실제로그확인.
+이전단계CC 원문: https://github.com/hkd620-lab/haru2026/pull/476#issuecomment-7368187355 “결과: 발견 사항 없음. 병합을 막는 버그·보안 문제·데이터 손실 위험을 찾지 못했습니다.” 77e1b469에서5개파일검토했고UI회귀·Flutter팝업미확인권고. 실제폴드검사에서새문제발견하여이번별도수정.
+기장CLI의원래Native앱검토는3회모두quota실패(승인아님), 원문은기존docs/reviews/20261203-moaview-flutter/01,02,05,06에보존되어있습니다. 이번코드는웹로그인연결수정이며 Native앱승인과혼동하지마세요.
