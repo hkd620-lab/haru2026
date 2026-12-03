@@ -14238,3 +14238,5 @@ export { aiLibraryClassification } from "./aiLibraryClassificationCallable";
 export { listAiLibraryReviews } from "./aiLibraryReviews";
 
 export { classifyNewAiLibraryLog } from "./aiLibraryAutoTrigger";
+
+export { recordServiceView, getVisitStatistics } from './visitStats';

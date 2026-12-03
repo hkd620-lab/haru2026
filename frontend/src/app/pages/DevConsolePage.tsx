@@ -1,3 +1,4 @@
+import { VisitStatistics } from '../components/VisitStatistics';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { getFunctions, httpsCallable } from 'firebase/functions';
@@ -132,6 +133,7 @@ export function DevConsolePage() {
             navigate(tool.path, tool.state ? { state: tool.state } : undefined);
           }}
         />
+        <VisitStatistics />
         <details className="mt-8 rounded-xl border border-[#DCE2D7] bg-white">
           <summary className="cursor-pointer px-4 py-4 text-base font-semibold text-[#40533B]">데이터 유지보수</summary>
         <section className="border-t border-[#E8ECE3] p-4">

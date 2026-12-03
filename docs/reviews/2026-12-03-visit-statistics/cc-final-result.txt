@@ -1,0 +1,61 @@
+Permission allow rule (/Users/heogyeongdae/Developer/HARU2026/.claude/settings.local.json): Bash(grep -rhoE "['\\"\\`]/[a-z][a-z0-9/-]*['\\"\\`]" pages/HomePageV2.tsx) has a wildcard before the rest of the command, so it also matches any options inserted at that position and approves them without a prompt. Replace that * with the exact value you mean, or only use * after the subcommand.
+## 최종 판정: 코드 단계는 조건부 승인 (재설계 불필요)
+
+- 이전 필수 지적 N1·N2와 권장 N3·N4·N5는 모두 실제 코드와 테스트에 반영됐습니다.
+- 조건은 하나입니다. **verification.md에 붙은 브라우저 시험 출력이 현재 테스트의 출력과 다릅니다.** 최신 출력 원문으로 바꿔 붙여야 합니다.
+- 운영 투입은 승인하지 않습니다. TTL 정책(events 4일, limits 2일), 탈퇴 시 가명 기록 처리, 보유기간, 안내 문구는 배포 전 결정 사항으로 남아 있습니다.
+
+이번 세션에는 셸이 없어 빌드와 테스트를 직접 실행하지 못했습니다. 아래 판단은 코드를 읽은 결과와 verification.md의 출력 원문을 근거로 합니다. 파일은 수정하지 않았습니다.
+
+## 이전 지적 반영 확인
+
+| 지적 | 상태 | 근거 |
+|---|---|---|
+| N1 기기 시계 | ✅ | 클라이언트는 `ageMs`를 `performance.now()`로 계산합니다(`VisitTracker.tsx:22,30`). 서버는 0 이상 72시간 이하만 받고(`visitStats.ts:16`), 날짜·`expireAt`·분 단위 창은 모두 서버 시각 `new Date()`로 정합니다(`:85`). 72시간 초과 거부는 에뮬레이터 테스트 55행이 확인합니다. |
+| N2 속도 제한 | ✅ | `if (windowViews >= 30) throw resource-exhausted`(`:37`). 중복 영수증 검사(`:33`)가 먼저라 같은 요청을 다시 보내도 한도를 쓰지 않습니다. 정상 조회를 잘라내는 일일 고정 상한을 두지 않은 판단에 동의합니다. |
+| N3 리다이렉트 | ✅ | 300ms 뒤에 보내고, 경로가 바뀌면 cleanup에서 `clearTimeout`합니다(`:38,46`). 브라우저 테스트 54~58행이 effect 안의 navigate로 `<Navigate>`와 같은 상황을 재현합니다. `/redirect`가 따로 집계됐다면 바로 다음 단계의 `assert.equal(count, 4)`에서 실패하므로 간접적으로 검증됩니다. |
+| N4 분 단위 필드 | ✅ | 일별 중복 문서에는 `tx.create(dailyMemberRef, { visited: true })`만 씁니다(`:48`). 분 단위 창은 `limits/{가명}`에 `expireAt` 2일과 함께 씁니다(`:49`). |
+| N5 테스트 공백 | ✅ (코드상) | 익명 로그인 제외는 에뮬레이터 57행, 영구 오류 중단은 브라우저 69~74행이 봅니다. 일시 오류 5회 상한은 78~79행, crypto가 없는 환경은 80~81행이 봅니다. |
+| 테스트 계정 | ✅ | 테스트 계정이 없다는 사용자 확인에 따라 관리자만 제외합니다. 기본값이 `''`이면 `['']`가 되어 실제 uid와 일치하지 않으므로 안전합니다. |
+| 기존 경로 비변경 | ✅ | git status에 `firestore.rules`, AuthContext, 계정삭제, records 관련 변경이 없습니다. 리전은 `asia-northeast3`입니다(`:10`). |
+
+## 승인 조건 (기장 처리)
+
+**C1. 브라우저 시험 출력 원문이 옛 버전입니다.**
+- verification.md 74행은 다음과 같습니다.
+  ```
+  PASS: ... admin UI, StrictMode/rerender/route/background tracking
+  ```
+- 현재 테스트는 마지막에 다음을 출력합니다(`visitStatistics.browser.cjs:85`).
+  ```
+  ... background/redirect tracking, UUID fallback, unverified exclusion, permanent/transient retry bounds
+  ```
+- 문구가 다르므로 첨부된 출력은 N3·N5 반영 전 실행 결과입니다. "N3 300ms 수정 후 재시험 통과"와 "N5 시험 통과"를 뒷받침하는 원문이 없습니다.
+- 에뮬레이터 출력도 테스트 이름이 바뀌지 않아, N1·N4 반영 뒤에 실행한 결과인지 구분할 수 없습니다.
+- 할 일: `functions`에서 `npm run test:visit-statistics`, `frontend`에서 `npm run test:visit-statistics`를 다시 실행하고, 출력 원문을 실행 시각과 함께 바꿔 붙입니다.
+
+## 권장 (차단 아님)
+
+- **R1. 일별 문서 필드 회귀 시험이 없습니다.** 테스트 46행은 `accounts` 문서의 키만 확인합니다. 아래 두 가지를 추가하면 N4가 다시 깨지는 것을 막을 수 있습니다.
+  - `days/{d}/accounts/*`의 키가 `['visited']`뿐인지
+  - `events`와 `limits` 문서에 `expireAt`이 있는지
+- **R2. 기기 절전 중 경과 시간이 적게 잡힐 수 있습니다.** macOS·iOS에서는 절전 중에 `performance.now()`가 멈출 수 있어 `ageMs`가 실제보다 작게 나옵니다. 다만 같은 영수증을 다시 보내려면 다음이 모두 겹쳐야 하므로 영향은 매우 작습니다.
+  - 서버에는 기록됐지만 클라이언트는 오류를 받은 경우
+  - 4일 넘게 절전한 뒤 재시도한 경우
+  - TTL로 영수증이 이미 지워진 경우
+
+  `ageMs`는 보안 장치가 아니라 정확도를 위한 장치라는 점을 문서에 한 줄 적어 두면 충분합니다.
+- **R3. 화면 문구가 현재 결정과 다릅니다.** `VisitStatistics.tsx:58`에 "지정된 테스트 계정은 제외합니다"가 있지만, 현재 결정은 관리자만 제외입니다. 안내 문구를 정할 때 함께 정리하면 됩니다.
+- **R4. 브라우저 테스트 56행의 단언 메시지가 실제 검증과 맞지 않습니다.** 실제 검증은 다음 단계(58행)에서 일어납니다. 메시지를 고치거나, 56행 앞에 짧게 기다리는 단계를 넣으면 명확해집니다.
+
+## 배포 전 결정 (운영 미적용, 허대표님 승인 필요)
+
+1. `events`와 `limits` 컬렉션 그룹의 `expireAt` TTL 정책 생성
+2. 탈퇴 뒤 남는 가명 기록(`accounts`, `days/*/accounts`)의 보유기간과 정리 방침, 개인정보 안내 문구
+3. `privateVisitStats` 경로 예외 기록. 정보금고처럼 남겨 둘 것을 권합니다.
+4. 배포 순서: Functions 신규 2개를 먼저, 그다음 Hosting. 이번 범위에서는 배포하지 않습니다.
+5. 단일 문서 경합: 샤딩은 범위 밖으로 문서화돼 있습니다. 피크 규모가 커지면 다시 봅니다.
+
+## Slack 기록용 확정 요약
+
+> [CC 최종 재검토] 방문 통계(codex/account-visit-statistics): 코드 단계 **조건부 승인**, 재설계 불필요, 운영 투입 미승인. N1(performance.now 경과시간, 서버 시각), N2(분당 30회), N3(300ms 지연), N4(limits/{가명} 분리, 일별 visited:true), N5(익명 제외, 재시도 5회 상한, 영구 오류 중단, crypto 부재) 반영을 코드로 확인. 조건: verification.md의 브라우저 시험 출력이 구버전 문구라 두 테스트 재실행 후 출력 원문 교체 필요. 권장: 일별 문서 필드와 expireAt 회귀 시험, 화면 안내 문구 정리. 배포 전 결정: TTL 정책, 탈퇴 가명 기록 처리, 보유기간과 문구. CC는 테스트를 직접 실행하지 않음.
