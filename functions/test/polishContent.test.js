@@ -38,6 +38,8 @@ function fixture(options = {}) {
   let requestSequence = 0;
   const run = new vm.Script(compiled).runInNewContext({
     createPolishUsage: helperModule.exports.createPolishUsage,
+    admin: { firestore: () => ({}) }, beginReadingAnalysis: async () => ({ status: 'started', lease: {} }),
+    completeReadingAnalysis: async () => {}, refundReadingAnalysis: async () => {},
     createAiUsageRequestId: () => `synthetic-request-${++requestSequence}`,
     HttpsError, formatPrefixesOf, getAiRoute, DEVELOPER_UIDS: new Set(), AI_USAGE_PLAN: 'beta',
     console: { log() {}, warn() {}, error() {} }, logger: { warn(...args) {
@@ -2688,4 +2690,19 @@ test('붙여 쓴 부정은 복원을 허용하되 부정 반전과 무관한 명
   ];
   const tools = new vm.Script(ts.transpileModule([fn('dateNegationMarks'), fn('changesDateOrNegation'), 'changesDateOrNegation;'].join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2019 } }).outputText).runInNewContext({});
   for (const [original, edited, allowed] of checks) assert.equal(tools(edited, original), !allowed, original);
+});
+
+
+test('구형 export 호출·독서 분석·배뇨 요약에는 거친 입력 복원 지시를 추가하지 않는다', async () => {
+  for (const data of [
+    { format: 'memo' },
+    { format: 'reading', mode: 'PREMIUM', readingAnalysisId: 'synthetic-reading-analysis' },
+    { format: 'voiding', strength: 'STRONG' },
+  ]) {
+    const f = fixture();
+    await f.request({ text: '짧은 사용자 입력', includeAiComment: false, ...data });
+    const body = f.calls.find(c => ['sayuPolish', 'sayuPolishBasic'].includes(c.purpose));
+    assert.ok(body, JSON.stringify(data));
+    assert.doesNotMatch(body.systemInstruction, /거친 입력의 뜻 복원/);
+  }
 });

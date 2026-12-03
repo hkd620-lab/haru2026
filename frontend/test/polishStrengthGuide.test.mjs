@@ -66,7 +66,7 @@ test('다듬기 버튼 하나로 안내를 확인한 뒤 한 번 실행된다', 
   const f = fixture();
   const click = f.mount();
   assert.equal(f.toasts.length, 0);
-    click('다듬기');
+  click('다듬기');
   click('다듬기');
   assert.deepEqual(f.choices, []);
   assert.equal(f.toasts.length, 1);
