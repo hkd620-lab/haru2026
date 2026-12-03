@@ -33,7 +33,7 @@ const puppeteer = require('../../functions/node_modules/puppeteer');
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   let browser;
   try {
-    browser=await puppeteer.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
+    browser=await puppeteer.launch({headless:true,...(process.env.PUPPETEER_EXECUTABLE_PATH?{executablePath:process.env.PUPPETEER_EXECUTABLE_PATH}:{})});
     const page=await browser.newPage();
     await page.goto(`http://127.0.0.1:${server.address().port}`,{waitUntil:'networkidle0'});
     await page.waitForSelector('table');
