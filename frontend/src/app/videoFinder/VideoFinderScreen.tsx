@@ -791,6 +791,7 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
                       </label>
                     ))}
                   </div>
+                  <p className="mt-2 text-sm leading-6 text-[#46524a]">제목이 다르거나 내용으로 찾을 때는 AI 검색을 선택하세요. 제목·설명의 단서를 비교하며, 불분명한 조건은 확인 필요로 표시해요.</p>
                 </fieldset>
               )}
               <fieldset className="mt-4 min-w-0">
@@ -1029,7 +1030,7 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
           {access.searchAiEnabled && (
             <div className="mt-3 text-base leading-7 text-[#3b4a3f]">
               <p><strong>일반 검색</strong> · 곡명이나 영상 제목을 알 때</p>
-              <p><strong>AI 검색</strong> · 제목을 모르고 조건이나 줄거리로 찾을 때</p>
+              <p><strong>AI 검색</strong> · 제목이 다르거나 조건·줄거리로 찾을 때</p>
             </div>
           )}
           <section aria-labelledby="youtube-tips-heading" className="mt-4 border-t border-[#dce3d2] pt-4">

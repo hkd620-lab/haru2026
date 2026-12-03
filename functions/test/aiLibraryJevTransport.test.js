@@ -10,7 +10,8 @@ function loadSource(name) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2019 },
   }).outputText;
   vm.runInThisContext(`(function(require,exports){${code}\n})`)(id => {
-    if (['./aiLibraryJevChoice', './aiLibraryCategory', './aiLibraryJevTransport'].includes(id)) return loadSource(id.slice(2));
+    if (id === 'node:crypto') return require(id);
+    if (['./aiLibraryJevChoice', './aiLibraryCategory', './aiLibraryJevTransport', './videoFinderCore'].includes(id)) return loadSource(id.slice(2));
     throw new Error(`Unexpected dependency: ${id}`);
   }, exports);
   return exports;
@@ -48,7 +49,7 @@ test('영상 결과 판정은 후보를 한 번 보내고 일치와 충돌 점�
   ]);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].questions.video_1.type, 'choice');
-  assert.deepEqual(JSON.parse(calls[0].state).videos[0], { index: 0, title: videos[0].title, description: videos[0].description });
+  assert.deepEqual(JSON.parse(calls[0].state).videos[0], { index: 0, title: videos[0].title, description: videos[0].description, descriptionIsExcerpt: false });
   const longVideos = Array.from({ length: 12 }, (_, index) => ({
     videoId: `long-${index}`, title: '한국영화가'.repeat(18), description: '영상설명문장'.repeat(50),
   }));
@@ -58,7 +59,9 @@ test('영상 결과 판정은 후보를 한 번 보내고 일치와 충돌 점�
   assert.equal(calls.length, 2);
   assert(Buffer.byteLength(JSON.stringify(calls[1])) <= 24000);
   const submittedVideos = JSON.parse(calls[1].state).videos;
-  assert(submittedVideos.length > 0 && submittedVideos.length < longVideos.length);
+  assert.equal(submittedVideos.length, longVideos.length);
+  assert(submittedVideos.every(video => video.descriptionIsExcerpt));
+  assert(JSON.parse(calls[1].state).evaluationPolicy.some(rule => rule.includes('Composer')));
   assert.equal(Object.keys(calls[1].questions).length, submittedVideos.length);
 });
 function fixture(extra = {}) {

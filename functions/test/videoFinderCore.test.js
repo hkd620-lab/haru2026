@@ -1382,3 +1382,55 @@ test('Functions 연결부: 리전·Secret 참조·UID 도출과 유료 AI 경로
   const index = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.ts'), 'utf8');
   assert.ok(index.includes("from './videoFinder';"));
 });
+
+test('관련 단서는 제목 유사도보다 요청 조건의 폭을 우선하고 제외어는 긍정 점수로 쓰지 않는다', () => {
+  const q = '변우식의 바람의 노래 양지';
+  const alias = meta(vid(201), { title: '밀양강 오딧세이 OST', description: '바람의 노래 · 작곡 변우식 · 소프라노 양지' });
+  const sameName = meta(vid(202), { title: '바람의 노래', description: '다른 작곡가의 대중가요' });
+  assert(core.metadataRelevance(q, alias) > core.metadataRelevance(q, sameName));
+  assert(!core.relevanceTerms('토마토 지지대 -고추').includes('고추'));
+  assert(core.relevanceTerms('변우식의 작품을 찾아줘').includes('변우식'));
+});
+
+test('설명 끝에 있는 작품·창작자 단서를 보존하고 없는 근거를 만들지 않는다', () => {
+  const description = '무관한 안내 '.repeat(400) + '바람의 노래 작곡 변우식 소프라노 양지';
+  const excerpt = core.metadataEvidence('변우식 양지 바람의 노래', description, 200);
+  assert.match(excerpt, /변우식/);
+  assert.match(excerpt, /양지/);
+  assert(excerpt.length <= 200);
+  assert.equal(core.metadataEvidence('전혀 다른 말', '설명 없는 영상'), '설명 없는 영상');
+  const fallback = core.metadataEvidence('일치단어없음', '시작단서 ' + '중간'.repeat(400) + ' 끝단서', 80);
+  assert.match(fallback, /시작단서/); assert.match(fallback, /끝단서/);
+});
+
+test('AI는 12개 밖의 관련 후보를 먼저 비교하고 동명 충돌과 불명확한 조건을 구분한다', async () => {
+  const ids = Array.from({length:16}, (_, n) => vid(300+n));
+  const details = Object.fromEntries(ids.map(id => [id, meta(id, {title:'인기 음악', description:''})]));
+  details[ids[14]] = meta(ids[14], {title:'밀양강 오딧세이 OST', description:'안내 '.repeat(500)+'바람의 노래 작곡 변우식 소프라노 양지'});
+  details[ids[15]] = meta(ids[15], {title:'바람의 노래', description:'작곡 변우식 · 연주자 미표기'});
+  let judged;
+  const yt = fakeYouTube({searchPages:[items(ids)], details:id=>details[id]});
+  const svc = createVideoFinderService({store:memoryStore(), youtube:yt, now:()=>NOW,
+    judgeSearch:async (_uid, input)=>{judged=input; return input.videos.map(v=>({videoId:v.videoId,
+      match:v.videoId===ids[14]?0.96:v.videoId===ids[15]?0.6:0.01, conflict:v.videoId===ids[14]?0.01:v.videoId===ids[15]?0.1:0.97}));}});
+  const result = await svc.search('uidA',{filters:{...baseFilters,query:'변우식 바람의 노래 양지'},searchAiConsentVersion:core.SEARCH_JEV_CONSENT_VERSION});
+  assert.equal(judged.videos.length,12); assert.equal(judged.videos[0].videoId,ids[14]);
+  assert.deepEqual(result.videos.map(v=>v.videoId),[ids[14],ids[15]]);
+  assert.equal(result.videos[0].searchNeedsReview,false); assert.equal(result.videos[1].searchNeedsReview,true);
+  assert.match(result.videos[0].searchEvidence,/변우식/); assert(result.videos[0].description.length<=300);
+  assert.equal(yt.calls.search.length,1);
+});
+
+test('일반 검색도 설명에만 있는 내용 단서를 비교하되 별도 연주 영상은 삭제하지 않는다', async () => {
+  const ids = [vid(400),vid(401),vid(402)];
+  const details = {
+    [ids[0]]:meta(ids[0],{title:'텃밭 소식',description:'오늘의 꽃'}),
+    [ids[1]]:meta(ids[1],{title:'줄기를 세우는 방법',description:'안내 '.repeat(300)+'텃밭 토마토 지지대 설치 설명'}),
+    [ids[2]]:meta(ids[2],{title:'줄기를 세우는 방법',description:'텃밭 토마토 지지대 설치 다른 시범'}),
+  };
+  const yt=fakeYouTube({searchPages:[items(ids)],details:id=>details[id]});
+  const r=await service(memoryStore(),yt).search('uidA',{filters:baseFilters});
+  assert.equal(r.videos[0].videoId,ids[1]); assert.equal(r.videos[1].videoId,ids[2]);
+  assert.equal(r.videos.length,3); assert(r.videos.every(v=>v.description.length<=300));
+  assert.equal(yt.calls.search.length,1);
+});
