@@ -70,7 +70,7 @@ test('약은 바로 실행되고 강은 안내를 확인한 뒤 한 번 실행�
   assert.deepEqual(f.choices, ['WEAK']);
   assert.equal(f.toasts.length, 1);
   assert.equal(f.toasts[0].options.duration, Infinity);
-  assert.ok(find(f.toasts[0].render(), node => typeof node === 'string' && node.includes('원문의 내용과 뜻을 유지하며')));
+  assert.ok(find(f.toasts[0].render(), node => typeof node === 'string' && node.includes('장면의 분위기 표현이 더해질 수 있어요')));
   const confirm = f.guide('다듬기');
   confirm.props.onClick();
   confirm.props.onClick();

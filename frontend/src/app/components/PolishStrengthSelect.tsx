@@ -47,9 +47,9 @@ export function PolishStrengthSelect({ onChange, disabled = false }: {
     };
     toast.custom(() => (
       <div className="w-[min(92vw,420px)] rounded-xl border border-[#bfd1e8] bg-white p-4 text-left shadow-xl">
-        <p className="text-base font-bold text-[#1A3C6E]">문장과 흐름 다듬기</p>
+        <p className="text-base font-bold text-[#1A3C6E]">표현을 더해 다듬기</p>
         <p className="mt-2 text-sm leading-6 text-[#374151]">
-          원문의 내용과 뜻을 유지하며 문장과 흐름을 자연스럽게 다듬어요. 결과를 확인하고 필요한 부분을 수정한 뒤 저장해 주세요.
+          원문의 사실과 뜻을 바탕으로 문장과 표현을 보태어 다듬어요. 에세이·여행기록은 장면의 분위기 표현이 더해질 수 있어요. 결과를 확인하고 필요한 부분을 수정한 뒤 저장해 주세요.
         </p>
         <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-[#374151]">
           <input
@@ -87,7 +87,7 @@ export function PolishStrengthSelect({ onChange, disabled = false }: {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
         {([
           ['WEAK', '약', '문장과 흐름을 자연스럽게'],
-          ['STRONG', '강', '문장 연결과 표현을 더 세심하게'],
+          ['STRONG', '강', '문장과 표현을 보태어 정리'],
         ] as const).map(([strength, label, description]) => (
           <button
             key={strength}
