@@ -8,6 +8,7 @@ const vm = require('node:vm');
 const ts = require('typescript');
 const { formatPrefixesOf } = require('../lib/formats/formatRegistry.js');
 const { getAiRoute } = require('../lib/ai/aiModels.js');
+const { buildRestorationPrompt, isRestorationSafe, essayReflection } = require('../lib/polishRestoration.js');
 
 const source = fs.readFileSync(path.join(__dirname, '../src/index.ts'), 'utf8');
 const ast = ts.createSourceFile('index.ts', source, ts.ScriptTarget.Latest, true);
@@ -37,7 +38,7 @@ function fixture(options = {}) {
   });
   let requestSequence = 0;
   const run = new vm.Script(compiled).runInNewContext({
-    createPolishUsage: helperModule.exports.createPolishUsage,
+    createPolishUsage: helperModule.exports.createPolishUsage, buildRestorationPrompt, isRestorationSafe, essayReflection,
     admin: { firestore: () => ({}) }, beginReadingAnalysis: async () => ({ status: 'started', lease: {} }),
     completeReadingAnalysis: async () => {}, refundReadingAnalysis: async () => {},
     createAiUsageRequestId: () => `synthetic-request-${++requestSequence}`,
@@ -2705,4 +2706,38 @@ test('구형 export 호출·독서 분석·배뇨 요약에는 거친 입력 복
     assert.ok(body, JSON.stringify(data));
     assert.doesNotMatch(body.systemInstruction, /거친 입력의 뜻 복원/);
   }
+});
+
+test('현대 복원 프로필은 인물 문단을 모델에 보내고 역할 보존 결과만 채택한다', async()=>{
+ const source='아내는 설거지햇고 나는 청소햇음';
+ const request={text:`[원문 시작]\n${source}\n[원문 끝]`,format:'diary',mode:'BASIC',strength:'STRONG',strengthProfile:'restore-v1',includeAiComment:false};
+ const good=fixture({polishText:'아내는 설거지를 했고 나는 청소를 했다.'});
+ assert.equal((await good.request(request)).text,'아내는 설거지를 했고 나는 청소를 했다.');
+ assert.equal(good.calls.filter(c=>c.purpose==='sayuPolishBasic').length,1);
+ const bad=fixture({polishText:'아내는 청소를 했고 나는 설거지를 했다.'});
+ assert.equal((await bad.request(request)).text,source);
+});
+test('모든 일반 형식은 내용 복원, 에세이 강만 창작 3/5를 요청한다', async()=>{
+ for(const [format,strength,profile,essay]of[
+ ['diary','STRONG','restore-v1',false],['travel','STRONG','restore-v1',false],
+ ['garden','STRONG','restore-v1',false],['report','STRONG','restore-v1',false],
+ ['essay','WEAK','restore-v1',false],['essay','STRONG','essay-3of5',true],
+ ]){
+  const f=fixture({polishText:'책을 읽었다.'});
+  await f.request({text:'[원문 시작]\n책읽음\n[원문 끝]',format,mode:'BASIC',strength,strengthProfile:profile,includeAiComment:false});
+  const body=f.calls.find(c=>c.purpose==='sayuPolishBasic');
+  assert.equal(body.generationConfig.responseMimeType,'application/json');
+  assert.equal(body.systemInstruction.includes('창작 수준 5 중 3'),essay,format);
+  assert.equal(body.systemInstruction.includes('내용을 늘리지 않는 복원형'),!essay,format);
+ }
+});
+
+
+test('에세이 강은 사실의 복원을 살리고 검증한 성찰만 최종 본문에 붙인다',async()=>{
+ const source='짧은 연필이 아직 써진다.';
+ const request={text:`[원문 시작]\n${source}\n[원문 끝]`,format:'essay',mode:'PREMIUM',strength:'STRONG',strengthProfile:'essay-3of5',includeAiComment:false};
+ const good=fixture({rawPolishText:JSON.stringify({paragraphs:[{index:1,text:source,reflection:'쓰임은 길이로만 재는 것이 아니다.'}]})});
+ assert.match((await good.request(request)).text,/쓰임은 길이/);
+ const bad=fixture({rawPolishText:JSON.stringify({paragraphs:[{index:1,text:source,reflection:'길가에서 주워 손에 쥐었다.'}]})});
+ assert.equal((await bad.request(request)).text,source);
 });

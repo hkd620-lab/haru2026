@@ -14,17 +14,17 @@ function handler(file, name, env) {
   const { code } = transformSync(found[0], { loader: 'ts' });
   return new Function(...Object.keys(env), `${code}\nreturn ${name};`)(...Object.values(env));
 }
-function formatFixture(reading = false) {
-  const prefix = reading ? 'reading' : 'diary';
+function formatFixture(reading = false, formatOverride) {
+  const prefix = formatOverride === '에세이' ? 'essay' : (reading ? 'reading' : 'diary');
   const readingReflectionBookId = { current: '' };
   const uid = crypto.randomUUID();
   const state = { requests: [], saves: [], errors: [], polished: '', stats: null, analysis: '', busy: false, showPolish: false, showFinish: false };
   const formData = reading
     ? { reading_book_title: '합성 책', reading_author: '합성 저자', reading_journal: '직접 쓴 생각', reading_ai_comment: '기존 한마디' }
-    : { diary_simple: '직접 쓴 원문', diary_title: '사용자 제목', diary_ai_comment: '기존 한마디' };
+    : { [`${prefix}_simple`]: '직접 쓴 원문', [`${prefix}_title`]: '사용자 제목', [`${prefix}_ai_comment`]: '기존 한마디' };
   const env = () => ({
     repolishRequestRef: { current: null },
-    showSingleDiaryPolish: false, format: reading ? '독서사유' : '일기', prefix, formData, user: { uid }, recordStyle: 'simple', isPolishing: false, isSaving: false,
+    showSingleDiaryPolish: false, format: formatOverride || (reading ? '독서사유' : '일기'), prefix, formData, user: { uid }, recordStyle: 'simple', isPolishing: false, isSaving: false,
     photoEditorSessionRef: { current: 1 }, polishRequestRef: { current: null }, polishPreviewSourceRef: { current: undefined },
     setSayuMode() {}, setPolishStrength: value => { state.strength = value; }, setIsPolishing: value => { state.busy = value; },
     toast: { info() {}, warning() {}, success() {}, error: value => state.errors.push(value) }, console: { error: error => state.errors.push(String(error)) },
@@ -94,10 +94,10 @@ for (const strength of ['WEAK', 'STRONG']) {
     assert.match(request.text, /원문에 없는 사실, 감정, 배경, 원인, 결과를 절대 추가하지/);
     assert.doesNotMatch(request.text, /상황·분위기·감정을 문맥에 맞게 추정/);
     if (strength === 'STRONG') {
-      assert.match(request.text, /원문에 있는 내용만 완결된 문장으로 풀고/);
+      assert.match(request.text, /내용을 늘리지 않고 오타와 거친 문장을 자연스럽게 복원/);
       assert.match(request.text, /원문의 사실·수치·부정·미정 표현이 그대로인지 확인/);
     } else {
-      assert.match(request.text, /선택한 다듬기 정도에 맞춰 문장과 흐름/);
+      assert.match(request.text, /내용을 늘리지 않고 오타와 거친 문장을 자연스럽게 복원/);
     }
     assert.equal(f.state.strength, strength); assert.equal(f.state.showPolish, true);
     await f.call('handleSaveSayu')();
@@ -173,8 +173,8 @@ test('저장된 메모와 일기 다듬기는 미리보기만 제공하고 배�
       continue;
     }
     assert.deepEqual(requests.map(request => [request.mode, request.strength, request.includeAiComment]), [['PREMIUM', 'STRONG', false]]);
-    assert.equal(requests[0].strengthProfile, formatKey === 'diary' ? 'diary-source-only' : 'expanded');
-    if (formatKey === 'diary') assert.match(requests[0].text, /원문에 없는 관찰·감정·행동·분위기·해석은 추측이나 가능성으로도 덧붙이지 마세요/);
+    assert.equal(requests[0].strengthProfile, 'restore-v1');
+    assert.match(requests[0].text, /원문의 사실과 감정을 지키며/);
     assert.match(requests[0].text, /\[원문 시작\]\n합성 원문\n\[원문 끝\]/);
     assert.deepEqual(preview.current, { text: '다듬은 글', source: '합성 원문' });
   }
@@ -320,4 +320,18 @@ test('저장된 일기 양쪽 탭은 강도 선택 없이 다듬기 한 번으�
       }
     }
   }
+});
+
+
+test('에세이 약은 일기식 복원, 강은 창작 3/5로 같은 모델·저장 전 미리보기를 사용한다', async()=>{
+ for(const [strength,profile]of [['WEAK','restore-v1'],['STRONG','essay-3of5']]){
+  const f=formatFixture(false,'에세이');
+  await f.call('handlePolishWithMode')('BASIC',strength);
+  assert.equal(f.state.requests.length,1);
+  assert.equal(f.state.requests[0].format,'essay');
+  assert.equal(f.state.requests[0].strengthProfile,profile);
+  assert.equal(f.state.requests[0].mode,'BASIC');
+  assert.equal(f.state.saves.length,0);
+  assert.equal(f.state.showPolish,true);
+ }
 });

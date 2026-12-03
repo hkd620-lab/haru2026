@@ -48,12 +48,12 @@ function fixture({ storageUnavailable = false } = {}) {
       throw new Error(`unexpected import: ${id}`);
     },
   });
-  function mount(disabled = false) {
-    const component = module.exports.PolishStrengthSelect({ onChange: choice => choices.push(choice), disabled });
-    assert.equal(component.type, 'button');
-    assert.equal(component.props.children.trim(), '✨ 다듬기');
+  function mount(disabled = false, essay = false) {
+    const component = module.exports.PolishStrengthSelect({ onChange: choice => choices.push(choice), disabled, essay });
+    assert.equal(component.type, essay ? 'fieldset' : 'button');
+    if (!essay) assert.equal(component.props.children.trim(), '✨ 다듬기');
     assert.equal(component.props.disabled, disabled);
-    return label => find(component, node => node.type === 'button' && String(node.props.children).includes(label))
+    return label => find(component, node => node.type === 'button' && (String(node.props.children).includes(label) || node.props.children?.[0]?.props?.children === label))
       .props.onClick();
   }
   const unmount = () => cleanups.splice(0).forEach(cleanup => cleanup?.());
@@ -71,7 +71,7 @@ test('다듬기 버튼 하나로 안내를 확인한 뒤 한 번 실행된다', 
   assert.deepEqual(f.choices, []);
   assert.equal(f.toasts.length, 1);
   assert.equal(f.toasts[0].options.duration, Infinity);
-  assert.ok(find(f.toasts[0].render(), node => typeof node === 'string' && node.includes('장면의 분위기 표현이 더해질 수 있어요')));
+  assert.ok(find(f.toasts[0].render(), node => typeof node === 'string' && node.includes('원문 내용을 늘리지 않고')));
   const confirm = f.guide('다듬기');
   confirm.props.onClick();
   confirm.props.onClick();
@@ -117,4 +117,20 @@ test('저장소가 차단돼도 다듬기 안내에서 진행할 수 있고 비�
   assert.equal(f.toasts.length, 1);
   f.guide('다듬기').props.onClick();
   assert.deepEqual(f.choices, ['STRONG']);
+});
+
+
+test('에세이만 약·강을 선택하고 선택할 때마다 복원/창작 3/5 차이를 안내한다', () => {
+ const f = fixture();
+ f.data.set('haru-polish-strong-guide-hidden', '1');
+ const click = f.mount(false, true);
+ click('약');
+ assert.ok(find(f.toasts.at(-1).render(), n=>typeof n==='string' && n.includes('현재 일기의 강 다듬기처럼')));
+ assert.deepEqual(f.choices, []);
+ f.guide('다듬기').props.onClick();
+ assert.deepEqual(f.choices, ['WEAK']);
+ click('강');
+ assert.ok(find(f.toasts.at(-1).render(), n=>typeof n==='string' && n.includes('창작 수준 5 중 3')));
+ f.guide('다듬기').props.onClick();
+ assert.deepEqual(f.choices, ['WEAK','STRONG']);
 });

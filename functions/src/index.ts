@@ -1,3 +1,4 @@
+import { buildRestorationPrompt, isRestorationSafe, essayReflection } from './polishRestoration';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onRequest } from 'firebase-functions/v2/https';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
@@ -2654,7 +2655,7 @@ function protectPolishActorParagraphs(source: string) {
 // 강의 원문 근거 경로 응답 {"paragraphs":[{"index":1,"text":"..."}]}를 원문 문단과 1:1로 엄격하게 검증한다.
 // expected[i]가 문자열이면 그 순번은 주체 보호 표시를 글자 그대로 돌려받아야 한다.
 // 개수·순번·타입·보호 표시 중 하나라도 어긋나면(누락·중복·교차 포함) null을 돌려 전체 원문으로 되돌린다.
-function resolveGroundedPolish(raw: string, expected: Array<string | null>, markerPrefix?: string): string[] | null {
+function resolveGroundedPolish(raw: string, expected: Array<string | null>, markerPrefix?: string, allowReflection = false): string[] | null {
   const reject = (reason: string) => {
     logger.warn('강 다듬기 응답 형식 불일치', { reason, responseLength: raw.length });
     return null;
@@ -2671,9 +2672,9 @@ function resolveGroundedPolish(raw: string, expected: Array<string | null>, mark
   if (paragraphs.length !== expected.length) return reject('paragraph_count');
   const texts: string[] = [];
   for (let index = 0; index < paragraphs.length; index++) {
-    const item = paragraphs[index] as { index?: unknown; text?: unknown } | null;
+    const item = paragraphs[index] as { index?: unknown; text?: unknown; reflection?: unknown } | null;
     if (item === null || typeof item !== 'object' || Array.isArray(item)
-      || Object.keys(item).sort().join(',') !== 'index,text'
+      || !(Object.keys(item).sort().join(',') === 'index,text' || (allowReflection && Object.keys(item).sort().join(',') === 'index,reflection,text' && typeof item.reflection === 'string'))
       || typeof item.index !== 'number' || !Number.isInteger(item.index)
       || typeof item.text !== 'string' || !item.text.trim()) {
       return reject('paragraph_type');
@@ -2696,7 +2697,9 @@ function resolveGroundedPolish(raw: string, expected: Array<string | null>, mark
 function dateNegationMarks(value: string): { exact: Set<string>; kept: Set<string> } {
   // 붙여 쓴 메모식 부정을 검사할 때만 경계를 복원한다. 원문·출력 본문은 바꾸지 않는다.
   // '안내/안녕/안경/못/못질' 같은 명사는 건드리지 않고 서술어가 명확한 형태만 인정한다.
-  value = value.replace(/아직안(?=남|나[왔옴]|났)/g, '아직 안 ')
+  value = value.replace(/안(?=(?:했|햇)(?:다|음|고|어|는데|지만)|함(?=[.!?\s]|$))/g, ' 안 ')
+    .replace(/못(?=먹음|받음|함(?=[.!?\s]|$)|했음|햇음|갔음|갓음|했고|햇고)/g, ' 못 ')
+    .replace(/아직안(?=남|나[왔옴]|났)/g, '아직 안 ')
     .replace(/아직(?=안|못)/g, '아직 ')
     .replace(/(?<![가-힣])못(?=먹|마시|읽|받|찾|했|햇|하[는고지면겠]|갔|갓|가[는고지면겠]|봤|봣|보[는고지면겠])/g, '못 ')
     .replace(/(?<![가-힣])안(?=먹|읽|받|했|햇|하[는고지면겠]|갔|갓|가[는고지면겠]|봤|봣|보[는고지면겠]|줌|줬|줫)/g, '안 ');
@@ -3213,6 +3216,10 @@ export const polishContent = onCall(
     try {
       const { text, mode = 'premium', format, includeAiComment, strengthProfile, strength: selectedStrength } = request.data;
       const normalizedFormat = typeof format === 'string' ? format.toLowerCase().trim() : '';
+      const modernRestoration = strengthProfile === 'restore-v1' || strengthProfile === 'essay-3of5';
+      if (modernRestoration && (!['WEAK', 'STRONG'].includes(selectedStrength) || (strengthProfile === 'essay-3of5' && (normalizedFormat !== 'essay' || selectedStrength !== 'STRONG')) || normalizedFormat === 'voiding')) {
+        throw new HttpsError('invalid-argument', '다듬기 요청 형식이 올바르지 않습니다.');
+      }
       const sourceOnlyDiaryStrong = strengthProfile === 'diary-source-only'
         && normalizedFormat === 'diary' && selectedStrength === 'STRONG';
       const useExpandedProfile = strengthProfile === 'expanded' || sourceOnlyDiaryStrong;
@@ -3273,7 +3280,7 @@ export const polishContent = onCall(
       }
       const explicitSource = strength !== undefined ? wrappedRichSource?.[1] ?? text : undefined;
       const richSource = formatGroup === 'rich' ? explicitSource : undefined;
-      const protectedActors = strength === 'STRONG' && normalizedFormat !== 'voiding' && explicitSource
+      const protectedActors = !modernRestoration && strength === 'STRONG' && normalizedFormat !== 'voiding' && explicitSource
         ? protectPolishActorParagraphs(explicitSource) : null;
 
       if (protectedActors?.allProtected && includeAiComment === false) {
@@ -3299,7 +3306,7 @@ export const polishContent = onCall(
 - 다듬은 본문만 출력합니다. 제목·설명·마크다운 기호를 붙이지 않습니다.`;
 
       // 강약을 보낸 기록 편집 화면에만 새 지시문 적용. 구형 호출·배뇨 수치 요약은 기존 동작 유지.
-      if (strength === 'STRONG' && richSource !== undefined) {
+      if (!modernRestoration && strength === 'STRONG' && richSource !== undefined) {
         // 웹에서 덧붙인 교정 안내와 본문을 분리해 모델이 안내문 말투를 따라 쓰지 않도록 한다.
         const source = richSource;
         const pageLimit = wrappedRichSource && text.slice(0, wrappedRichSource.index).includes('공백 제외 2500자 이내')
@@ -3610,6 +3617,17 @@ ${SOURCE_PRESERVATION_RULES}`;
 출력 직전, 고칠 수 있는 오류를 방치하지 않았는지와 복원하며 새 사실을 만들거나 부정·미정·숫자를 바꾸지 않았는지 함께 확인합니다.`;
       }
 
+      if (modernRestoration && explicitSource !== undefined) {
+        groundedPolish = explicitSource;
+        groundedParagraphs = explicitSource.split(/\r?\n(?:[ \t]*\r?\n)+/)
+          .filter(paragraph => paragraph.trim()).map(paragraph => ({ text: paragraph, original: paragraph, kept: false }));
+        polishInput = `[원문 시작]\n${groundedParagraphs.map((p, i) => `[문단 ${i + 1}]\n${p.text}`).join('\n\n')}\n[원문 끝]`;
+        systemPrompt = buildRestorationPrompt(strengthProfile === 'essay-3of5', groundedParagraphs.length, groundedParagraphs.map(p => p.original.replace(/\s/g, '').length));
+        if (wrappedRichSource && text.slice(0, wrappedRichSource.index).includes('공백 제외 2500자 이내')) {
+          systemPrompt += '\n공백 제외 2500자 이내로 출력합니다.';
+        }
+      }
+
       // Preserve main's BASIC routing; meter the actual purpose/model selected there.
       const polishPurpose = mode === 'BASIC' ? 'sayuPolishBasic' : 'sayuPolish';
       const modelName = getAiRoute(polishPurpose).model;
@@ -3626,11 +3644,12 @@ ${SOURCE_PRESERVATION_RULES}`;
         // 강의 원문 근거 경로: 매핑이 어긋나면 전체 원문, 매핑이 맞으면 검사에 걸린 문단만 같은 순번의 원문 문단으로 되돌린다.
         const paragraphs = groundedParagraphs;
         const texts = resolveGroundedPolish(polishedText,
-          paragraphs.map(paragraph => paragraph.kept ? paragraph.text.trim() : null), protectedActors?.markerPrefix);
+          paragraphs.map(paragraph => paragraph.kept ? paragraph.text.trim() : null), protectedActors?.markerPrefix, modernRestoration && strengthProfile === 'essay-3of5');
         let accepted = 0;
         const merged = texts?.map((responseText, index, all) => {
           const paragraph = paragraphs[index];
           if (paragraph.kept) return paragraph.original;
+          if (modernRestoration && !isRestorationSafe(responseText, paragraph.original, strengthProfile === 'essay-3of5')) return paragraph.original;
           if (protectedActors?.hasActor(responseText)) return paragraph.original;
           if (sourceOnlyDiaryStrong) {
             if (paragraph.original.includes('미정') && !responseText.includes('미정')) return paragraph.original;
@@ -3707,8 +3726,11 @@ ${SOURCE_PRESERVATION_RULES}`;
           const otherSources = paragraphs.filter((other, otherIndex) => otherIndex !== index && !other.kept).map(other => other.original);
           const earlierOutputs = all.slice(0, index).filter((_, otherIndex) => !paragraphs[otherIndex].kept);
           const repeats = (sentence: string) => repeatsOtherParagraph(sentence, paragraph.original, otherSources, earlierOutputs);
-          if (failsGroundedParagraph(paragraphText, paragraph.original)
-            || groundedSentenceTools().sentences(paragraphText).some(repeats)) {
+          const failsFacts = modernRestoration && strengthProfile === 'essay-3of5'
+            ? changesSpouseReference(paragraphText, paragraph.original) || changesTimeOfDay(paragraphText, paragraph.original)
+              || changesDateOrNegation(paragraphText, paragraph.original)
+            : failsGroundedParagraph(paragraphText, paragraph.original);
+          if (failsFacts || groundedSentenceTools().sentences(paragraphText).some(repeats)) {
             // 문제 문장만 확실히 원문 문장으로 되돌릴 수 있으면 그 문단의 나머지 편집을 살리고, 아니면 문단 폴백.
             const repaired = restoreGroundedSentences(paragraphText, paragraph.original, repeats);
             // 복원 결과가 원문 문단과 같으면 다듬은 편집이 남지 않은 것이므로 문단 폴백으로 센다.
@@ -3717,7 +3739,7 @@ ${SOURCE_PRESERVATION_RULES}`;
             return repaired;
           }
           accepted++;
-          return paragraphText;
+          return paragraphText + (modernRestoration && strengthProfile === 'essay-3of5' ? essayReflection(polishedText, index, paragraph.original, paragraphText) : '');
         });
         if (polishFirstRun && merged && merged.length > 1) {
           const lastIndex = merged.length - 1;

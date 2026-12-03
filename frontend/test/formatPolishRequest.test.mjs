@@ -53,7 +53,7 @@ function fixture({ format = '일기', prefix = 'diary', formData = {}, fields = 
   };
   vm.runInNewContext(code, context);
   vm.runInNewContext(saveCode, context);
-  return { run: mode => context.runPolish(mode), click: () => context.runClick(), confirm: (strength = 'WEAK') => context.runConfirm(strength), requests, notices, state, context };
+  return { run: mode => context.runPolish(mode), click: () => context.runClick(), confirm: (strength = 'STRONG') => context.runConfirm(strength), requests, notices, state, context };
 }
 const polishRequests = f => f.requests.filter(r => r.name === 'polishContent');
 const between = text => text.slice(text.indexOf('[원문 시작]\n') + '[원문 시작]\n'.length, text.lastIndexOf('\n[원문 끝]'));
@@ -67,8 +67,8 @@ test('원문은 말투·명령·인용 그대로 원문 표시 사이에 넣고,
     const { region, name, payload } = f.requests[i];
     assert.deepEqual([region, name], ['asia-northeast3', 'polishContent']);
     assert.deepEqual(Object.keys(payload).sort(), ['format', 'includeAiComment', 'mode', 'strength', 'strengthProfile', 'text']);
-    assert.equal(payload.strength, 'WEAK');
-    assert.equal(payload.strengthProfile, 'expanded');
+    assert.equal(payload.strength, 'STRONG');
+    assert.equal(payload.strengthProfile, 'restore-v1');
     assert.deepEqual([payload.format, payload.mode, payload.includeAiComment], ['diary', mode, false]);
     assert.equal(between(payload.text), diary);
     assert.ok(payload.text.endsWith(`[원문 시작]\n${diary}\n[원문 끝]`));
@@ -80,7 +80,7 @@ test('원문은 말투·명령·인용 그대로 원문 표시 사이에 넣고,
     // 안내문은 기존(580자)보다 짧아 5000자 입력 한도를 더 줄이지 않는다
     assert.ok(payload.text.length - diary.length <= 520, String(payload.text.length - diary.length));
   }
-  assert.deepEqual(f.state, { mode: 'BASIC', strength: 'WEAK', busy: false, polished: '다듬은 본문', stats: { content_richness: 3 }, modal: true });
+  assert.deepEqual(f.state, { mode: 'BASIC', strength: 'STRONG', busy: false, polished: '다듬은 본문', stats: { content_richness: 3 }, modal: true });
 });
 
 test('텃밭 작물 줄도 원문 표시 안에 들어가고, 빈 입력은 서버를 부르지 않는다', async () => {
@@ -131,7 +131,7 @@ test('월 한도 안내에서 일기와 일반보고 모두 단일 다듬기로 
     const [request] = polishRequests(f);
     assert.deepEqual([polishRequests(f).length, request.payload.mode, request.payload.format, request.payload.includeAiComment], [1, 'BASIC', prefix, false]);
     assert.equal(request.payload.strength, strength);
-    assert.equal(request.payload.strengthProfile, format === '일기' ? 'diary-source-only' : 'expanded');
+    assert.equal(request.payload.strengthProfile, 'restore-v1');
     assert.equal(between(request.payload.text), Object.values(extra)[0]);
     assert.deepEqual([f.state.mode, f.state.busy, f.state.modal, f.state.polished], ['BASIC', false, true, '다듬은 본문']);
   }
