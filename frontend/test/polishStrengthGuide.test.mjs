@@ -126,12 +126,12 @@ test('에세이만 약·강을 선택하고 선택할 때마다 복원/창작 3/
  f.data.set('haru-polish-restore-guide-hidden', '1');
  const click = f.mount(false, true);
  click('약');
- assert.ok(find(f.toasts.at(-1).render(), n=>typeof n==='string' && n.includes('현재 일기의 강 다듬기처럼')));
+ assert.ok(find(f.toasts.at(-1).render(), n=>typeof n==='string' && n === '원문 복원'));
  assert.deepEqual(f.choices, []);
  f.guide('다듬기').props.onClick();
  assert.deepEqual(f.choices, ['WEAK']);
  click('강');
- assert.ok(find(f.toasts.at(-1).render(), n=>typeof n==='string' && n.includes('창작 수준 5 중 3')));
+ assert.ok(find(f.toasts.at(-1).render(), n=>typeof n==='string' && n === '원문 중심 창작 3/5'));
  f.guide('다듬기').props.onClick();
  assert.deepEqual(f.choices, ['WEAK','STRONG']);
 });
