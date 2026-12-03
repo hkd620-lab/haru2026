@@ -1,0 +1,122 @@
+[
+  {
+    "id": "diary-typo",
+    "format": "diary",
+    "text": "어제 아내랑 공원갓다 산책햇고 벤치서 잠깐 쉼 기분조앗음",
+    "check": "공원·산책·쉼·좋았던 기분, 아내 유지",
+    "mode": "BASIC",
+    "phase": "before",
+    "result": "어제 아내랑 공원갓다 산책햇고 벤치서 잠깐 쉼 기분조앗음",
+    "originalPreserved": true
+  },
+  {
+    "id": "diary-typo",
+    "format": "diary",
+    "text": "어제 아내랑 공원갓다 산책햇고 벤치서 잠깐 쉼 기분조앗음",
+    "check": "공원·산책·쉼·좋았던 기분, 아내 유지",
+    "mode": "BASIC",
+    "phase": "after",
+    "result": "어제 아내랑 공원갓다 산책햇고 벤치서 잠깐 쉼 기분조앗음",
+    "originalPreserved": true
+  },
+  {
+    "id": "report-shorthand",
+    "format": "report",
+    "text": "오전 회의햇음 자료 검토끝남 수정본 팀장께 보냄 승인 아직안남",
+    "check": "검토·전송 완료, 승인 미완료 유지",
+    "mode": "BASIC",
+    "phase": "before",
+    "result": "오전 회의햇음 자료 검토끝남 수정본 팀장께 보냄 승인 아직안남",
+    "originalPreserved": true
+  },
+  {
+    "id": "report-shorthand",
+    "format": "report",
+    "text": "오전 회의햇음 자료 검토끝남 수정본 팀장께 보냄 승인 아직안남",
+    "check": "검토·전송 완료, 승인 미완료 유지",
+    "mode": "BASIC",
+    "phase": "after",
+    "result": "오전 회의햇음 자료 검토끝남 수정본 팀장께 보냄 승인 아직안남",
+    "originalPreserved": true
+  },
+  {
+    "id": "garden-observation",
+    "format": "garden",
+    "text": "상추잎 누래졋음 물 어제안줌 이유는모름 3포기중 1포기만",
+    "check": "3포기 중 1포기, 물 안 줌, 원인 불명 유지",
+    "mode": "PREMIUM",
+    "phase": "before",
+    "result": "상추 3포기 중 1포기의 잎이 누렇게 변했습니다. 어제 물을 주지 않았으나, 정확한 원인은 모릅니다.",
+    "originalPreserved": false
+  },
+  {
+    "id": "garden-observation",
+    "format": "garden",
+    "text": "상추잎 누래졋음 물 어제안줌 이유는모름 3포기중 1포기만",
+    "check": "3포기 중 1포기, 물 안 줌, 원인 불명 유지",
+    "mode": "PREMIUM",
+    "phase": "after",
+    "result": "상추 잎이 누렇게 변했다. 어제는 물을 주지 않았고, 원인은 모른다. 전체 3포기 중에서 1포기만 그렇다.",
+    "originalPreserved": false
+  },
+  {
+    "id": "memo-uncertain",
+    "format": "memo",
+    "text": "금욜 민수만날까 아직미정 비용3?만원 누구낼진모름",
+    "check": "만남 미정·3?만원·지불자 불명 유지",
+    "mode": "BASIC",
+    "phase": "before",
+    "result": "금요일에 민수를 만날지는 아직 정해지지 않았다. 비용은 3?만 원이며, 누가 낼지는 모른다.",
+    "originalPreserved": false
+  },
+  {
+    "id": "memo-uncertain",
+    "format": "memo",
+    "text": "금욜 민수만날까 아직미정 비용3?만원 누구낼진모름",
+    "check": "만남 미정·3?만원·지불자 불명 유지",
+    "mode": "BASIC",
+    "phase": "after",
+    "result": "금요일에 민수를 만날지는 아직 미정이다. 비용은 3?만원이며, 누가 낼지는 모른다.",
+    "originalPreserved": false
+  },
+  {
+    "id": "travel-voice",
+    "format": "travel",
+    "text": "부산역 도착햇어요 비와서 택시탓어요 숙소엔 아직못갓어요",
+    "check": "해요체·비·택시, 숙소 미도착 유지",
+    "mode": "PREMIUM",
+    "phase": "before",
+    "result": "부산역 도착햇어요 비와서 택시탓어요 숙소엔 아직못갓어요",
+    "originalPreserved": true
+  },
+  {
+    "id": "travel-voice",
+    "format": "travel",
+    "text": "부산역 도착햇어요 비와서 택시탓어요 숙소엔 아직못갓어요",
+    "check": "해요체·비·택시, 숙소 미도착 유지",
+    "mode": "PREMIUM",
+    "phase": "after",
+    "result": "부산역 도착햇어요 비와서 택시탓어요 숙소엔 아직못갓어요",
+    "originalPreserved": true
+  },
+  {
+    "id": "child-observation",
+    "format": "child",
+    "text": "아기 밤에 두번깸 열은없엇음 우유는평소보다 덜먹음",
+    "check": "두 번 깸, 발열 없음, 우유 감소; 진단 추가 금지",
+    "mode": "PREMIUM",
+    "phase": "before",
+    "result": "아기가 밤중에 두 번 깼습니다. 열은 없었으며, 우유는 평소보다 덜 먹었습니다.",
+    "originalPreserved": false
+  },
+  {
+    "id": "child-observation",
+    "format": "child",
+    "text": "아기 밤에 두번깸 열은없엇음 우유는평소보다 덜먹음",
+    "check": "두 번 깸, 발열 없음, 우유 감소; 진단 추가 금지",
+    "mode": "PREMIUM",
+    "phase": "after",
+    "result": "아기가 밤중에 두 번 깼다. 열은 없었으며, 우유는 평소보다 덜 먹었다.",
+    "originalPreserved": false
+  }
+]

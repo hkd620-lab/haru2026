@@ -8,6 +8,7 @@ const vm = require('node:vm');
 const ts = require('typescript');
 const { formatPrefixesOf } = require('../lib/formats/formatRegistry.js');
 const { getAiRoute } = require('../lib/ai/aiModels.js');
+const { buildRestorationPrompt, isRestorationSafe, essayReflection, POLISH_RELATIONSHIPS } = require('../lib/polishRestoration.js');
 
 const source = fs.readFileSync(path.join(__dirname, '../src/index.ts'), 'utf8');
 const ast = ts.createSourceFile('index.ts', source, ts.ScriptTarget.Latest, true);
@@ -37,7 +38,9 @@ function fixture(options = {}) {
   });
   let requestSequence = 0;
   const run = new vm.Script(compiled).runInNewContext({
-    createPolishUsage: helperModule.exports.createPolishUsage,
+    createPolishUsage: helperModule.exports.createPolishUsage, buildRestorationPrompt, isRestorationSafe, essayReflection, POLISH_RELATIONSHIPS,
+    admin: { firestore: () => ({}) }, beginReadingAnalysis: async () => ({ status: 'started', lease: {} }),
+    completeReadingAnalysis: async () => {}, refundReadingAnalysis: async () => {},
     createAiUsageRequestId: () => `synthetic-request-${++requestSequence}`,
     HttpsError, formatPrefixesOf, getAiRoute, DEVELOPER_UIDS: new Set(), AI_USAGE_PLAN: 'beta',
     console: { log() {}, warn() {}, error() {} }, logger: { warn(...args) {
@@ -2649,3 +2652,129 @@ test('만족과 불만족은 서로 바꿔 쓰지 않는다', async () => {
   const output = '결과는 다소 불만족스러웠다.';
   assert.equal((await strongResult(source, output)).text, output);
 });
+
+
+test('모든 일반 기록 형식은 같은 모델·한 번 호출로 거친 입력 복원 지시를 받는다', async () => {
+  for (const format of ['diary', 'essay', 'travel', 'garden', 'pet', 'child', 'work', 'memo', 'mission', 'report', 'reading']) {
+    for (const mode of ['BASIC', 'PREMIUM']) {
+      const f = fixture({ polishText: '회의 자료를 검토했다. 승인은 아직 나지 않았다.' });
+      await f.request({ text: '[원문 시작]\n회의자료 검토햇음 승인 아직안남\n[원문 끝]', format, mode, strength: 'STRONG', strengthProfile: format === 'diary' ? 'diary-source-only' : 'expanded', includeAiComment: false });
+      const calls = f.calls.filter(c => c.purpose === 'sayuPolishBasic' || c.purpose === 'sayuPolish');
+      assert.equal(calls.length, 1, format);
+      assert.equal(calls[0].purpose, mode === 'BASIC' ? 'sayuPolishBasic' : 'sayuPolish');
+      assert.match(calls[0].systemInstruction, /거친 입력의 뜻 복원/);
+      assert.match(calls[0].systemInstruction, /확실히 고칠 부분은 고치고 애매한 부분만 보존/);
+      assert.match(calls[0].systemInstruction, /수량·금액·날짜·단위·약 복용량/);
+      assert.match(calls[0].systemInstruction, /안\/못\/아직/);
+    }
+  }
+});
+
+test('거친 일기의 명확한 표기 복원은 결과에 반영되고 수량·부정은 보존한다', async () => {
+  const edited = '어제 시장에 갔다. 사과 3개를 샀고 집에 와서는 먹지 못했다.';
+  const f = fixture({ polishText: edited });
+  const r = await f.request({ text: '[원문 시작]\n어제 시장갓다 사과 3개삿음 집와서 못먹음\n[원문 끝]', format: 'diary', mode: 'BASIC', strength: 'STRONG', strengthProfile: 'diary-source-only', includeAiComment: false });
+  assert.equal(r.text, edited);
+  assert.equal(r.originalPreserved, undefined);
+});
+
+
+test('붙여 쓴 부정은 복원을 허용하되 부정 반전과 무관한 명사는 구분한다', async () => {
+  const checks = [
+    ['어제 못먹음', '어제 먹지 못했다.', true],
+    ['승인 아직안남', '승인은 아직 나지 않았다.', true],
+    ['숙소엔 아직못갓어요', '숙소에는 아직 가지 못했어요.', true],
+    ['안내문을 읽었다.', '안내문을 읽지 않았다.', false],
+    ['못질을 했다.', '못질을 하지 못했다.', false],
+    ['어제 못먹음', '어제 먹었다.', false],
+    ['승인 아직안남', '승인이 났다.', false],
+  ];
+  const tools = new vm.Script(ts.transpileModule([fn('dateNegationMarks'), fn('changesDateOrNegation'), 'changesDateOrNegation;'].join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2019 } }).outputText).runInNewContext({});
+  for (const [original, edited, allowed] of checks) assert.equal(tools(edited, original), !allowed, original);
+});
+
+
+test('구형 export 호출·독서 분석·배뇨 요약에는 거친 입력 복원 지시를 추가하지 않는다', async () => {
+  for (const data of [
+    { format: 'memo' },
+    { format: 'reading', mode: 'PREMIUM', readingAnalysisId: 'synthetic-reading-analysis' },
+    { format: 'voiding', strength: 'STRONG' },
+  ]) {
+    const f = fixture();
+    await f.request({ text: '짧은 사용자 입력', includeAiComment: false, ...data });
+    const body = f.calls.find(c => ['sayuPolish', 'sayuPolishBasic'].includes(c.purpose));
+    assert.ok(body, JSON.stringify(data));
+    assert.doesNotMatch(body.systemInstruction, /거친 입력의 뜻 복원/);
+  }
+});
+
+test('현대 복원 프로필은 인물 문단을 모델에 보내고 역할 보존 결과만 채택한다', async()=>{
+ const source='아내는 설거지햇고 나는 청소햇음';
+ const request={text:`[원문 시작]\n${source}\n[원문 끝]`,format:'diary',mode:'BASIC',strength:'STRONG',strengthProfile:'restore-v1',includeAiComment:false};
+ const good=fixture({polishText:'아내는 설거지를 했고 나는 청소를 했다.'});
+ assert.equal((await good.request(request)).text,'아내는 설거지를 했고 나는 청소를 했다.');
+ assert.equal(good.calls.filter(c=>c.purpose==='sayuPolishBasic').length,1);
+ const bad=fixture({polishText:'아내는 청소를 했고 나는 설거지를 했다.'});
+ assert.equal((await bad.request(request)).text,source);
+});
+test('모든 일반 형식은 내용 복원, 에세이 강만 창작 3/5를 요청한다', async()=>{
+ for(const [format,strength,profile,essay]of[
+ ['diary','STRONG','restore-v1',false],['travel','STRONG','restore-v1',false],
+ ['garden','STRONG','restore-v1',false],['report','STRONG','restore-v1',false],
+ ['essay','WEAK','restore-v1',false],['essay','STRONG','essay-3of5',true],
+ ]){
+  const f=fixture({polishText:'책을 읽었다.'});
+  await f.request({text:'[원문 시작]\n책읽음\n[원문 끝]',format,mode:'BASIC',strength,strengthProfile:profile,includeAiComment:false});
+  const body=f.calls.find(c=>c.purpose==='sayuPolishBasic');
+  assert.equal(body.generationConfig.responseMimeType,'application/json');
+  assert.equal(body.systemInstruction.includes('창작 수준 5 중 3'),essay,format);
+  assert.equal(body.systemInstruction.includes('내용을 늘리지 않는 복원형'),!essay,format);
+ }
+});
+
+
+test('에세이 강은 사실의 복원을 살리고 검증한 성찰만 최종 본문에 붙인다',async()=>{
+ const source='짧은 연필이 아직 써진다.';
+ const request={text:`[원문 시작]\n${source}\n[원문 끝]`,format:'essay',mode:'PREMIUM',strength:'STRONG',strengthProfile:'essay-3of5',includeAiComment:false};
+ const good=fixture({rawPolishText:JSON.stringify({paragraphs:[{index:1,text:source,reflection:'쓰임은 길이로만 재는 것이 아니다.'}]})});
+ assert.match((await good.request(request)).text,/쓰임은 길이/);
+ const bad=fixture({rawPolishText:JSON.stringify({paragraphs:[{index:1,text:source,reflection:'길가에서 주워 손에 쥐었다.'}]})});
+ assert.equal((await bad.request(request)).text,source);
+});
+
+
+test('미안·불안·편안·잘못은 붙여 쓴 부정으로 오인하지 않는다',()=>{
+ const marks=new vm.Script(ts.transpileModule(fn('dateNegationMarks')+';dateNegationMarks;', {compilerOptions:{target:ts.ScriptTarget.ES2019}}).outputText).runInNewContext({});
+ for(const word of ['미안했다','불안함','편안했다','잘못했음','제안함','안보고서'])assert.equal(marks(word).exact.size,0,word);
+ assert.ok(marks('어제안줌').exact.has('부정:않'));
+ assert.ok(marks('분실안햇고').exact.has('부정:않'));
+});
+
+test('단일 주체·수신자에서도 부탁한 행동이 바뀐 응답은 원문으로 되돌린다',async()=>{
+ const source='아내가 청소했고 나에게 설거지를 부탁했다.';
+ const f=fixture({polishText:'아내가 설거지했고 나에게 청소를 부탁했다.'});
+ const r=await f.request({text:`[원문 시작]\n${source}\n[원문 끝]`,format:'diary',mode:'BASIC',strength:'STRONG',strengthProfile:'restore-v1',includeAiComment:false});
+ assert.equal(r.text,source);
+ assert.equal(r.originalPreserved,true);
+});
+
+
+test('여러 문단 에세이는 문단을 보존하고 성찰을 끝에 한 번만 붙인다',async()=>{
+ const f=fixture({rawPolishText:JSON.stringify({paragraphs:[
+  {index:1,text:'공책을 폈다.',reflection:'여백은 가능성이다.'},
+  {index:2,text:'빈 쪽이 아직 많다.',reflection:'여백은 가능성이다.'},
+ ]})});
+ const r=await f.request({text:'[원문 시작]\n공책을 폇다.\n\n빈쪽이 아직 많다.\n[원문 끝]',format:'essay',mode:'BASIC',strength:'STRONG',strengthProfile:'essay-3of5',includeAiComment:false});
+ assert.equal(r.text,'공책을 폈다.\n\n빈 쪽이 아직 많다.\n\n여백은 가능성이다.');
+ assert.equal(f.calls.filter(c=>c.purpose==='sayuPolishBasic').length,1);
+});
+
+ test('붙여 쓴 업무·숙제·활동 부정은 접두 명사와 구분한다',async()=>{
+  for(const source of ['주간 보고안함','숙제안했음','걷기안함','아직 안보고']){
+   const f=fixture({polishText:'완료했다.'});
+   const r=await f.request({text:`[원문 시작]\n${source}\n[원문 끝]`,format:'report',mode:'BASIC',strength:'STRONG',strengthProfile:'restore-v1',includeAiComment:false});
+   assert.equal(r.text,source,source);
+  }
+  const marks=new vm.Script(ts.transpileModule(fn('dateNegationMarks')+';dateNegationMarks;', {compilerOptions:{target:ts.ScriptTarget.ES2019}}).outputText).runInNewContext({});
+  for(const source of ['보고안함','숙제안했음','걷기안함','안보고','안보는','안보면'])assert.ok(marks(source).exact.has('부정:않'),source);
+ });
