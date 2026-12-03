@@ -1,0 +1,40 @@
+{
+  "sourceCode": "ceba0ea336e1039e4036c6b6bb69a2c298adea89",
+  "project": "haru2026-8abb8",
+  "region": "asia-northeast3",
+  "function": "getVisitStatistics",
+  "startedAt": "2026-12-03T08:14:51.977110+00:00",
+  "before": {
+    "name": "projects/haru2026-8abb8/locations/asia-northeast3/functions/getVisitStatistics",
+    "state": "ACTIVE",
+    "runtime": "nodejs22",
+    "revision": "getvisitstatistics-00001-wow",
+    "updateTime": "2026-12-03T06:17:25.878128782Z",
+    "allTrafficOnLatestRevision": true
+  },
+  "sourceHead": "ceba0ea336e1039e4036c6b6bb69a2c298adea89",
+  "beforeUserEnvCount": 2,
+  "after": {
+    "name": "projects/haru2026-8abb8/locations/asia-northeast3/functions/getVisitStatistics",
+    "state": "ACTIVE",
+    "runtime": "nodejs22",
+    "revision": "getvisitstatistics-00002-lac",
+    "updateTime": "2026-12-03T08:17:15.231741306Z",
+    "allTrafficOnLatestRevision": true
+  },
+  "traffic": {
+    "latestReadyRevisionName": "getvisitstatistics-00002-lac",
+    "traffic": [
+      {
+        "latestRevision": true,
+        "percent": 100,
+        "revisionName": "getvisitstatistics-00002-lac"
+      }
+    ]
+  },
+  "environmentPreserved": true,
+  "secretBindingsPreserved": true,
+  "temporaryConfigRemoved": true,
+  "status": "VERIFIED",
+  "completedAt": "2026-12-03T08:17:26.369799+00:00"
+}

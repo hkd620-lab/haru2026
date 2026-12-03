@@ -1,0 +1,30 @@
+## 판정: 이전에 필수로 지적한 사항은 해소됐고, 이 스크립트로 배포를 진행해도 됩니다
+
+이 판정은 배포 스크립트 검토에 한정됩니다. 병합 승인은 포함하지 않습니다.
+
+`/private/tmp/haru-visit-calendar-deploy.py` 전체 63행을 읽기 전용으로 읽었습니다. 기준 커밋값은 git 메타데이터 파일을 직접 읽어 대조했습니다. 셸 도구가 없어 `git diff`, `firebase --version`, 스크립트 실행은 하지 않았습니다. 파일 수정, 배포, Slack 전송도 하지 않았습니다.
+
+## 1. 요청하신 네 가지 확인
+
+| 항목 | 근거 | 판단 |
+|---|---|---|
+| sourceCode 기준값 | 6행 `CODE='ceba0ea336e1039e4036c6b6bb69a2c298adea89'`. 브랜치 ref `refs/heads/codex-visit-statistics-calendar`의 값이 정확히 이 값이고, reflog 6행에도 `caa652d6 → ceba0ea336e1…` 커밋으로 남아 있습니다. 8행에서 proof의 `sourceCode`로 기록됩니다. | 해소. 예전 초안의 `caa652d6`가 아닙니다. |
+| CODE..HEAD 검사 | 20–21행은 `--name-status`의 모든 줄이 `A\tdocs/reviews/`로 시작해야 통과합니다. 지금은 HEAD와 CODE가 같아 diff가 비어 있으므로 통과합니다. 이후 docs/reviews 신규 파일만 커밋하면 계속 통과하고, 수정(M), 이름변경(R), 그 밖의 경로가 섞이면 멈춥니다. | 엄격하게 유지됨 |
+| functions·firebase.json 동일성 | 22행은 `caa652d6691f763c83e82beb8c63474d300220f0..HEAD -- functions firebase.json` 결과가 비어 있어야 통과합니다. 이 전체 SHA는 reflog 3행의 caa652d6 커밋과 일치합니다. | 해소. 이전 제안이 그대로 반영됐습니다. |
+| 단일 함수 배포·하위호환 | 44행은 `--only functions:getVisitStatistics`이고, 리전은 asia-northeast3입니다. 임시 `firebase.json`(42행)에는 functions 항목만 있어 Hosting과 Rules를 건드리지 않습니다. 단일 함수만 지정하므로 다른 함수를 삭제하는 경로도 없습니다. 옛 화면이 새 함수를, 새 화면이 옛 함수를 만나도 동작합니다(3차 검토에서 판단한 내용 그대로). | 타당 |
+| 환경값 보존 | 31–35행은 예약 키와 접두사를 제외한 사용자 환경값만 골라 집계 시작 시각 `2026-12-11T00:00:00+09:00`을 사전 확인합니다. 37–40행은 이 값을 0700 디렉터리 안의 0600 `.env.haru2026-8abb8` 파일에 씁니다. 42행의 `configDir`가 그 디렉터리를 가리킵니다. 53–54행은 배포 후 값과 secret 연결이 그대로인지 대조합니다. 임시 디렉터리는 50행 이후, 그리고 예외가 나도 자동으로 삭제됩니다. | 타당 |
+
+`configDir` 지원 여부는 직접 확인하지 못했습니다. 다만 기장 실측(15.16.0, `prepare.js:92`·`projectConfig.js:147`)과 절대경로로 지정한 방식을 보면 문제 없다고 판단합니다. 업데이트 알림 캐시 경고는 설정에 영향을 주지 않는다는 설명도 받아들입니다.
+
+## 2. 참고 사항 (배포를 막지 않음)
+
+1. **추적되지 않은 파일은 19행에서 확인하지 않습니다.** 19행은 `--untracked-files=no`라서 `functions/` 아래에 추적되지 않은 소스나 `.env*`가 새로 생겨도 막지 못합니다. 현재 그 아래에서 추적되지 않은 것은 `functions/node_modules`뿐이고, 이는 ignore 대상입니다. 실행 직전에 `git status --porcelain -- functions`로 `node_modules` 외 항목이 없는지 한 번 확인하면 충분합니다.
+2. **54행은 secret 연결 목록을 그대로 비교합니다.** 이 함수가 secret을 쓰고 그 버전이 고정돼 있으면, 배포 때 버전이 최신으로 바뀌어 정상 배포도 FAILED로 기록될 수 있습니다. 판정 정확도의 문제이고 위험은 없습니다. FAILED가 나면 원인부터 확인한 뒤에 되돌리세요.
+3. **되돌리는 절차:** 직전 revision은 배포 전에 저장됩니다(30행 `proof.before.revision`, 36행 save). 실패하면 기장이 설명한 대로 그 revision으로 트래픽 100%를 돌리면 됩니다. 정상이면 아무것도 하지 않아도 됩니다.
+4. 실행은 `python3 /private/tmp/haru-visit-calendar-deploy.py`로만 하세요. `-O` 옵션을 붙이면 assert가 사라집니다.
+5. **배포 후 확인할 것:**
+   - `functions/lib` 아래 파일이 dirty 상태인지 보고, 그 변경을 커밋에 섞지 않습니다.
+   - 배포된 revision에서 `listUsers`를 실제로 호출해 봅니다.
+   - 운영 관리자 화면에서 가입 계정 수와 31칸 달력을 읽어 확인합니다.
+
+**Slack 기록용 확정 요약:** 방문 통계 달력 배포 사전검사 스크립트를 CC가 독립 재검토했고, 이전에 필수로 지적한 사항은 해소됐습니다. CODE는 ceba0ea336e1039e4036c6b6bb69a2c298adea89로 git ref와 일치합니다. CODE..HEAD는 docs/reviews 신규 추가만 허용하도록 엄격하게 유지되고, caa652d6..HEAD의 functions·firebase.json diff가 없어야 진행되도록 추가됐습니다. getVisitStatistics만 asia-northeast3에 배포하는 방식, 0600 임시 파일로 환경값을 보존하고 배포 후 대조하는 방식, 집계 시작 2026-12-11 사전 확인, 직전 revision 기록이 모두 타당합니다. 배포를 막을 사항은 없습니다. 참고로 실행 직전에 functions의 추적되지 않은 파일을 확인하고, secret 버전 고정 때문에 FAILED가 잘못 나올 수 있다는 점과 배포 후 listUsers 실측, functions/lib dirty 정리가 남아 있습니다. CC는 셸 도구가 없어 git diff와 실행은 직접 하지 않았고, SHA는 git 메타데이터 파일로 대조했습니다.
