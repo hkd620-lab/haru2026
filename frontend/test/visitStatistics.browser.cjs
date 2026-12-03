@@ -35,6 +35,7 @@ const puppeteer = require('../../functions/node_modules/puppeteer');
   try {
     browser=await puppeteer.launch({headless:true,...(process.env.PUPPETEER_EXECUTABLE_PATH?{executablePath:process.env.PUPPETEER_EXECUTABLE_PATH}:{})});
     const page=await browser.newPage();
+    await page.evaluateOnNewDocument(()=>{window.__visitTestNow=Date.parse('2026-12-03T03:00:00Z');Date.now=()=>window.__visitTestNow});
     await page.goto(`http://127.0.0.1:${server.address().port}`,{waitUntil:'networkidle0'});
     await page.waitForSelector('table');
     assert.equal(await page.$eval('[aria-label="방문 통계 사전 공지"] a', e=>e.getAttribute('href')),'/privacy#visit-statistics');
@@ -44,6 +45,12 @@ const puppeteer = require('../../functions/node_modules/puppeteer');
       assert((await page.$eval('body',e=>e.innerText)).includes('방문 계정 15개'));
     }
     assert.equal(await page.$$eval('tbody tr',r=>r.length),30);
+    await page.evaluate(()=>{__visitTestNow=Date.parse('2026-12-10T14:59:59.999Z');render()});
+    await page.waitForSelector('[aria-label="방문 통계 사전 공지"]');
+    await page.evaluate(()=>{__visitTestNow=Date.parse('2026-12-10T15:00:00Z');render()});
+    await page.waitForFunction(()=>!document.querySelector('[aria-label="방문 통계 사전 공지"]'));
+    await page.evaluate(()=>{__visitTestNow=Date.parse('2026-12-03T03:00:00Z');render()});
+    await page.waitForSelector('[aria-label="방문 통계 사전 공지"]');
     assert((await page.$eval('body',e=>e.innerText)).includes('집계 전'));
     const count=()=>page.evaluate(()=>calls.filter(c=>c.name==='recordServiceView').length);
     assert.equal(await count(),1,'StrictMode dedupe');
