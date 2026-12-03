@@ -112,6 +112,7 @@ function StandaloneSignIn({ onSession, notice }: { onSession: (s: StandaloneSess
 }
 
 function StandaloneShell() {
+  const nativePlayback = new URLSearchParams(window.location.search).get('player') === 'harumoaview';
   const [session, setSession] = useState<StandaloneSession | null>(() => readStoredSession());
   const [notice, setNotice] = useState('');
   const sessionRef = useRef<string | null>(session?.session ?? null);
@@ -159,7 +160,7 @@ function StandaloneShell() {
   }, [end]);
 
   if (!session) return <StandaloneSignIn onSession={onSession} notice={notice} />;
-  return <VideoFinderScreen key={session.accountKey} basePath="" variant="standalone" client={client} accountKey={session.accountKey} haruOrigin={HARU_ORIGIN} onSignOut={signOut} />;
+  return <VideoFinderScreen key={session.accountKey} basePath="" variant="standalone" client={client} accountKey={session.accountKey} haruOrigin={HARU_ORIGIN} onSignOut={signOut} nativePlayback={nativePlayback} />;
 }
 
 function RedirectToHaru({ path }: { path: string }) {

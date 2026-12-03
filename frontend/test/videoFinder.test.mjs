@@ -285,3 +285,18 @@ test('CSP: 빌드 결과가 있으면 실제 video-finder.html도 자기 CSP에 
   }
   assert.deepEqual(probes, new Set(['entry', 'detector']));
 });
+
+
+test('하루모아뷰 복귀에는 검증한 공개 영상 ID·제목만 포함하고 세션은 보내지 않는다', async () => {
+  const { moaviewPlaybackUrl, moaviewDraft, withMoaviewPlayer } = await import('../src/app/videoFinder/moaviewPlayback.ts');
+  const link = new URL(moaviewPlaybackUrl('Rxl_2_36noA', '바람 & 노래 🎵'));
+  assert.equal(link.protocol, 'harumoaview:'); assert.equal(link.hostname, 'play');
+  assert.equal(link.searchParams.get('title'), '바람 & 노래 🎵');
+  assert.deepEqual([...link.searchParams.keys()], ['v', 'title']);
+  assert.equal(moaviewPlaybackUrl('javascript:bad', 'x'), null);
+  assert.equal(moaviewDraft('?player=harumoaview&draft=양지'), '양지');
+  assert.equal(moaviewDraft('?draft=양지'), '');
+  assert.equal(withMoaviewPlayer('/saved', true), '/saved?player=harumoaview');
+  assert.equal(withMoaviewPlayer('/?q=test', true), '/?q=test&player=harumoaview');
+  assert.equal(withMoaviewPlayer('/saved', false), '/saved');
+});
