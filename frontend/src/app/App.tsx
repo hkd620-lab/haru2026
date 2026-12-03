@@ -1,3 +1,4 @@
+import { VisitStatsNotice } from './components/VisitStatsNotice';
 import { VisitTracker } from './components/VisitTracker';
 import { useEffect, useLayoutEffect, type CSSProperties, type ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router';
@@ -211,6 +212,7 @@ function AppChrome() {
 
   return (
     <div className="min-h-screen bg-[#FEFBE8] print:bg-white" style={appChromeStyle}>
+      <VisitStatsNotice />
       <VisitTracker />
       <main style={{ paddingBottom: 'var(--content-pb)' }}>
         <Routes>

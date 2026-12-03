@@ -94,7 +94,7 @@ export function PrivacyPage() {
         개인정보처리방침
       </h1>
       <p style={{ fontSize: 13, color: '#999', marginBottom: 32 }}>
-        시행일: 2026년 8월 20일
+        시행일: 2026년 8월 20일 · 방문 통계 안내 사전고지: 2026년 12월 3일 / 시행: 12월 11일
       </p>
       <section id="video-finder" aria-labelledby="video-finder-privacy-heading" className="mb-8 space-y-2 rounded-lg border border-[#e5e5e5] bg-[#F9FAFB] p-4 text-sm leading-relaxed text-[#333]">
         <h2 id="video-finder-privacy-heading" className="font-bold text-[#1A3C6E]">내 영상 찾기 개인정보 안내</h2>

@@ -12,13 +12,14 @@ const puppeteer = require('../../functions/node_modules/puppeteer');
     import React, { StrictMode, useEffect } from 'react';
     import {createRoot} from 'react-dom/client';
     import {MemoryRouter, useNavigate, useLocation} from 'react-router';
+    import {VisitStatsNotice} from './src/app/components/VisitStatsNotice';
     import {VisitTracker} from './src/app/components/VisitTracker';
     import {VisitStatistics} from './src/app/components/VisitStatistics';
     Object.defineProperty(crypto,'randomUUID',{value:undefined});
     window.uid='${admin}'; window.calls=[]; window.fail=false;window.verified=true;window.providers=[];window.viewError=null;
     window.stats={collectionStartsAt:'2026-12-01T00:00:00+09:00',today:{accounts:15,views:20},week:{accounts:25,views:50},total:{accounts:30,views:100},startedAt:'2026-12-01T15:00:00Z',checkedAt:'2026-12-03T03:00:00Z',days:Array.from({length:30},(_,i)=>({date:new Date(Date.UTC(2026,10,4+i)).toISOString().slice(0,10),accounts:15,views:20}))};
     const root=createRoot(document.getElementById('root'));
-    function Screen(){window.navigate=useNavigate();const {pathname}=useLocation();useEffect(()=>{if(pathname==='/redirect')window.navigate('/v2',{replace:true})},[pathname]); return <><VisitTracker/><VisitStatistics/></>}
+    function Screen(){window.navigate=useNavigate();const {pathname}=useLocation();useEffect(()=>{if(pathname==='/redirect')window.navigate('/v2',{replace:true})},[pathname]); return <><VisitStatsNotice/><VisitTracker/><VisitStatistics/></>}
     window.render=()=>root.render(<StrictMode><MemoryRouter initialEntries={['/v2']}><Screen/></MemoryRouter></StrictMode>);
     window.render();`, resolveDir: root, loader: 'tsx' }, bundle: true, write: false, format: 'iife', jsx: 'automatic', plugins: [{ name:'mock-transport', setup(b) {
       b.onResolve({filter:/contexts\/AuthContext$/},()=>({path:'auth',namespace:'mock'}));
@@ -36,6 +37,7 @@ const puppeteer = require('../../functions/node_modules/puppeteer');
     const page=await browser.newPage();
     await page.goto(`http://127.0.0.1:${server.address().port}`,{waitUntil:'networkidle0'});
     await page.waitForSelector('table');
+    assert.equal(await page.$eval('[aria-label="방문 통계 사전 공지"] a', e=>e.getAttribute('href')),'/privacy#visit-statistics');
     for(const width of [320,390,1280]){
       await page.setViewport({width,height:900});
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), `overflow at ${width}`);
