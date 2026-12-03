@@ -4,6 +4,7 @@
 // 데이터는 Functions를 거쳐 로그인한 계정의 보관함에만 저장된다. 영상 정보 출처는 YouTube이며 재생은 YouTube에서 한다.
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { moaviewPlaybackUrl, moaviewDraft, withMoaviewPlayer } from './moaviewPlayback';
 import { VideoFinderPolicyLinks, VideoFinderPolicySummary, YouTubeAttribution } from './VideoFinderPolicies';
 import { VideoQuestionDialog, type VideoQuestionTarget } from './VideoQuestionDialog';
 import youtubePhoneGuide from './assets/youtube-phone.png';
@@ -49,6 +50,7 @@ export type VideoFinderScreenProps = {
   accountKey: string;
   haruOrigin?: string;
   onSignOut?: () => void;
+  nativePlayback?: boolean;
 };
 
 type SearchState = {
@@ -142,6 +144,11 @@ function WatchLink({ videoId, title }: { videoId: string; title: string }) {
       YouTube에서 보기 ↗
     </a>
   );
+}
+
+function AppPlaybackLink({videoId, title, enabled}: {videoId: string; title: string; enabled: boolean}) {
+  const href = enabled ? moaviewPlaybackUrl(videoId, title) : null;
+  return href ? <a href={href} className={btnPrimary} aria-label={`${title} — 하루모아뷰에서 재생`}>하루모아뷰에서 재생</a> : null;
 }
 
 async function downloadVideoFinderBackup(client: VideoFinderClient) {
@@ -256,13 +263,14 @@ export function VideoFinderScreen(props: VideoFinderScreenProps) {
 type NoteDraft = { videoId: string; text: string };
 type QuestionVideo = VideoQuestionTarget & { meta?: VideoMeta };
 
-function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin = 'https://haru2026.com', onSignOut, access, setAccess }: VideoFinderScreenProps & {
+function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin = 'https://haru2026.com', onSignOut, nativePlayback = false, access, setAccess }: VideoFinderScreenProps & {
   access: VideoFinderAccess;
   setAccess: (status: VideoFinderAccess) => void;
 }) {
   const uid = accountKey;
   const location = useLocation();
-  const navigate = useNavigate();
+  const routerNavigate = useNavigate();
+  const navigate = useCallback((path: string) => routerNavigate(withMoaviewPlayer(path, nativePlayback)), [routerNavigate, nativePlayback]);
 
   const pathFor = useCallback((sub: '' | '/saved' | '/history') => `${basePath}${sub}` || '/', [basePath]);
   const relativePath = location.pathname.slice(basePath.length).replace(/\/+$/, '');
@@ -324,7 +332,7 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
   // ───── 검색 ─────
   const urlFilters = useMemo(() => filtersFromSearchParams(new URLSearchParams(location.search)), [location.search]);
   const searchKey = tab === 'search' && hasSearch(urlFilters) ? filtersToSearchParams(urlFilters).toString() : '';
-  const [draft, setDraft] = useState<SearchFilters>(urlFilters);
+  const [draft, setDraft] = useState<SearchFilters>(() => ({ ...urlFilters, query: urlFilters.query || (nativePlayback ? moaviewDraft(location.search) : '') }));
   const topicStorageKey = `haru-video-finder-topics:${uid}`;
   const [customTopics, setCustomTopics] = useState<string[]>(() => {
     try {
@@ -342,7 +350,7 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
   const [topicError, setTopicError] = useState('');
   const topics = [...new Set([ALL_TOPICS, ...VIDEO_FINDER_TOPICS, ...customTopics, draft.category])];
   const [formError, setFormError] = useState('');
-  const [searchMode, setSearchMode] = useState<'plain' | 'ai'>('plain');
+  const [searchMode, setSearchMode] = useState<'plain' | 'ai'>(nativePlayback ? 'ai' : 'plain');
   const [searchAiConsentFor, setSearchAiConsentFor] = useState<'gemini' | 'both' | null>(null);
   const [clarifyFilmBackground, setClarifyFilmBackground] = useState(false);
   const useSearchAi = access.searchAiEnabled && searchMode === 'ai';
@@ -351,7 +359,7 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
   const [searchState, setSearchState] = useState<SearchState | null>(null);
   const [remainingSearches, setRemainingSearches] = useState<number | null>(null);
 
-  useEffect(() => { setDraft(urlFilters); setFormError(''); }, [urlFilters]);
+  useEffect(() => { setDraft({ ...urlFilters, query: urlFilters.query || (nativePlayback ? moaviewDraft(location.search) : '') }); setFormError(''); }, [urlFilters, nativePlayback, location.search]);
 
   const [resettingQuota, setResettingQuota] = useState(false);
   const pendingAiSearchKey = useRef<string | null>(null);
@@ -916,6 +924,7 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
                               {video.searchEvidence && <p className="mt-1 break-words text-sm text-[#46524a]">제목·설명 단서 · {video.searchEvidence}</p>}
                               <MetaLine meta={video} />
                               <div className="mt-3 flex flex-wrap gap-2">
+                                <AppPlaybackLink videoId={video.videoId} title={video.title} enabled={nativePlayback} />
                                 <WatchLink videoId={video.videoId} title={video.title} />
                                 {access.questionAccess !== 'disabled' && (
                                   <button type="button" className={btnSecondary} onClick={() => openQuestion({ videoId: video.videoId, title: video.title, meta: video })}>
@@ -958,6 +967,7 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
             {savedStatus === 'error' && <ErrorBox message={savedError} onRetry={() => void loadSaved()} />}
             {savedStatus === 'ready' && (
               <SavedList
+                nativePlayback={nativePlayback}
                 uid={uid}
                 client={client}
                 items={saved}
@@ -1063,7 +1073,7 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
   );
 }
 
-function SavedList({ uid, client, items, onChanged, onRemoved, onStatus, onFindMore, onQuestion, adoptedDraft, onDraftApplied }: {
+function SavedList({ nativePlayback = false, uid, client, items, onChanged, onRemoved, onStatus, onFindMore, onQuestion, adoptedDraft, onDraftApplied }: {
   uid: string;
   client: VideoFinderClient;
   items: SavedItem[];
@@ -1074,6 +1084,7 @@ function SavedList({ uid, client, items, onChanged, onRemoved, onStatus, onFindM
   onQuestion?: (video: QuestionVideo) => void;
   adoptedDraft: NoteDraft | null;
   onDraftApplied: () => void;
+  nativePlayback?: boolean;
 }) {
   const [filter, setFilter] = useState('');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
@@ -1108,7 +1119,7 @@ function SavedList({ uid, client, items, onChanged, onRemoved, onStatus, onFindM
       <ul className="mt-3 space-y-4">
         {shown.map((item) => (
           <li key={item.videoId}>
-            <SavedCard uid={uid} client={client} item={item} onChanged={onChanged} onRemoved={onRemoved} onStatus={onStatus}
+            <SavedCard nativePlayback={nativePlayback} uid={uid} client={client} item={item} onChanged={onChanged} onRemoved={onRemoved} onStatus={onStatus}
               onQuestion={onQuestion} adoptedDraft={adoptedDraft?.videoId === item.videoId ? adoptedDraft : null} onDraftApplied={onDraftApplied} />
           </li>
         ))}
@@ -1117,7 +1128,7 @@ function SavedList({ uid, client, items, onChanged, onRemoved, onStatus, onFindM
   );
 }
 
-function SavedCard({ uid, client, item, onChanged, onRemoved, onStatus, onQuestion, adoptedDraft, onDraftApplied }: {
+function SavedCard({ nativePlayback = false, uid, client, item, onChanged, onRemoved, onStatus, onQuestion, adoptedDraft, onDraftApplied }: {
   uid: string;
   client: VideoFinderClient;
   item: SavedItem;
@@ -1127,6 +1138,7 @@ function SavedCard({ uid, client, item, onChanged, onRemoved, onStatus, onQuesti
   onQuestion?: (video: QuestionVideo) => void;
   adoptedDraft: NoteDraft | null;
   onDraftApplied: () => void;
+  nativePlayback?: boolean;
 }) {
   const draftKey = noteDraftKey(uid, item.videoId);
   const [note, setNote] = useState(() => readDraft(draftKey) ?? item.note);
@@ -1210,6 +1222,7 @@ function SavedCard({ uid, client, item, onChanged, onRemoved, onStatus, onQuesti
           )}
           <p className="mt-1 text-base text-[#46524a]">담은 날 {formatLocalDay(item.savedAt)}{item.category !== ALL_TOPICS ? ` · ${item.category}` : ''}</p>
           <div className="mt-3 flex flex-wrap gap-2">
+            <AppPlaybackLink videoId={item.videoId} title={title} enabled={nativePlayback} />
             <WatchLink videoId={item.videoId} title={title} />
             {onQuestion && item.metaStatus !== 'unavailable' && (
               <button type="button" className={btnSecondary} onClick={() => onQuestion({ videoId: item.videoId, title, meta: item.meta ?? undefined })}>
