@@ -173,6 +173,7 @@ test('저장된 메모와 일기 다듬기는 미리보기만 제공하고 배�
       continue;
     }
     assert.deepEqual(requests.map(request => [request.mode, request.strength, request.includeAiComment]), [['PREMIUM', 'STRONG', false]]);
+    assert.equal(requests[0].strengthProfile, formatKey === 'diary' ? 'diary-source-only' : 'expanded');
     if (formatKey === 'diary') assert.match(requests[0].text, /원문에 없는 관찰·감정·행동·분위기·해석은 추측이나 가능성으로도 덧붙이지 마세요/);
     assert.match(requests[0].text, /\[원문 시작\]\n합성 원문\n\[원문 끝\]/);
     assert.deepEqual(preview.current, { text: '다듬은 글', source: '합성 원문' });
@@ -293,4 +294,30 @@ test('만료된 결과는 재분석으로 차감하지 않고 완독 저장을 �
   await f.call('requestReadingAnalysis')();
   assert.equal(f.state.analysisStatus, 'expired');
   assert.equal(f.state.requests.length, 1);
+});
+
+
+test('저장된 일기 양쪽 탭은 강도 선택 없이 다듬기 한 번으로 실행한다', () => {
+  const source = readFileSync(new URL('../src/app/components/SayuModal.tsx', import.meta.url), 'utf8');
+  const controls = [...source.matchAll(/\{formatKey === 'diary' \? \([\s\S]*?<PolishStrengthSelect[\s\S]*?\)\}/g)];
+  assert.equal(controls.length, 2, 'SAYU 편집과 원본 탭 모두 적용');
+  const jsx = (type, props) => ({ type, props });
+  for (const [expression] of controls) {
+    const { code } = transformSync(`const control = (${expression.slice(1, -1)});`, { loader: 'tsx', jsx: 'automatic', format: 'cjs' });
+    for (const formatKey of ['diary', 'memo']) {
+      for (const busy of [false, true]) {
+        const calls = [];
+        const control = new Function('require', 'formatKey', 'isSaving', 'isSavingOriginal', 'isRefining', 'handlePolishPreview', 'PolishStrengthSelect', `${code}; return control;`)(
+          () => ({ jsx, jsxs: jsx }), formatKey, busy, false, false, value => calls.push(value), 'strength-select');
+        assert.equal(control.type, formatKey === 'diary' ? 'button' : 'strength-select');
+        assert.equal(control.props.disabled, busy);
+        if (formatKey === 'diary') {
+          assert.match(control.props.children, /다듬기/);
+          assert.doesNotMatch(control.props.children, /약|강/);
+          if (!busy) control.props.onClick();
+          assert.deepEqual(calls, busy ? [] : ['STRONG']);
+        }
+      }
+    }
+  }
 });

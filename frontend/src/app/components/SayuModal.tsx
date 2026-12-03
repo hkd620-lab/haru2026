@@ -1789,7 +1789,7 @@ export function SayuModal({
         format: formatKey,
         mode: 'PREMIUM',
         strength,
-        strengthProfile: 'expanded',
+        strengthProfile: formatKey === 'diary' ? 'diary-source-only' : 'expanded',
         includeAiComment: false,
       });
       if (repolishRequestRef.current !== request) return;
@@ -2529,10 +2529,21 @@ export function SayuModal({
             <div>
               {canPolishEdit && (
                 <div style={{ marginBottom: 16 }}>
-                  <PolishStrengthSelect
-                    disabled={isSaving || isSavingOriginal || isRefining}
-                    onChange={handlePolishPreview}
-                  />
+                  {formatKey === 'diary' ? (
+                    <button
+                      type="button"
+                      onClick={() => handlePolishPreview('STRONG')}
+                      disabled={isSaving || isSavingOriginal || isRefining}
+                      className="min-h-11 rounded-lg bg-[#1A3C6E] px-5 py-3 font-semibold text-white disabled:opacity-50"
+                    >
+                      ✨ 다듬기
+                    </button>
+                  ) : (
+                    <PolishStrengthSelect
+                      disabled={isSaving || isSavingOriginal || isRefining}
+                      onChange={handlePolishPreview}
+                    />
+                  )}
                   {isRefining && <p role="status" className="text-sm text-[#1A3C6E]">다듬는 중…</p>}
                 </div>
               )}
@@ -3439,7 +3450,21 @@ export function SayuModal({
           >
             {canPolishOriginal && (
               <>
-                <PolishStrengthSelect onChange={handlePolishPreview} disabled={isSaving || isSavingOriginal || isRefining} />
+                {formatKey === 'diary' ? (
+                  <button
+                    type="button"
+                    onClick={() => handlePolishPreview('STRONG')}
+                    disabled={isSaving || isSavingOriginal || isRefining}
+                    className="min-h-11 rounded-lg bg-[#1A3C6E] px-5 py-3 font-semibold text-white disabled:opacity-50"
+                  >
+                    ✨ 다듬기
+                  </button>
+                ) : (
+                  <PolishStrengthSelect
+                    disabled={isSaving || isSavingOriginal || isRefining}
+                    onChange={handlePolishPreview}
+                  />
+                )}
                 {isRefining && <p role="status" className="text-sm text-[#1A3C6E]">다듬는 중…</p>}
               </>
             )}
