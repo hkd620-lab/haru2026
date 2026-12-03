@@ -791,6 +791,7 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
                       </label>
                     ))}
                   </div>
+                  <p className="mt-2 text-sm leading-6 text-[#46524a]">제목이 다르거나 내용으로 찾을 때는 AI 검색을 선택하세요. 제목·설명의 단서를 비교하며, 불분명한 조건은 확인 필요로 표시해요.</p>
                 </fieldset>
               )}
               <fieldset className="mt-4 min-w-0">
@@ -912,7 +913,7 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
                               )}
                               <h3 className="mt-2 break-words text-lg font-bold leading-7">{video.title}</h3>
                               {video.searchNeedsReview && <p className="mt-1 text-sm font-semibold text-[#5d4820]">조건 확인 필요</p>}
-                              {video.searchEvidence && <p className="mt-1 break-words text-sm text-[#46524a]">영상에 표시된 근거 · {video.searchEvidence}</p>}
+                              {video.searchEvidence && <p className="mt-1 break-words text-sm text-[#46524a]">제목·설명 단서 · {video.searchEvidence}</p>}
                               <MetaLine meta={video} />
                               <div className="mt-3 flex flex-wrap gap-2">
                                 <WatchLink videoId={video.videoId} title={video.title} />
@@ -1029,7 +1030,7 @@ function VideoFinderContent({ basePath, variant, client, accountKey, haruOrigin 
           {access.searchAiEnabled && (
             <div className="mt-3 text-base leading-7 text-[#3b4a3f]">
               <p><strong>일반 검색</strong> · 곡명이나 영상 제목을 알 때</p>
-              <p><strong>AI 검색</strong> · 제목을 모르고 조건이나 줄거리로 찾을 때</p>
+              <p><strong>AI 검색</strong> · 제목이 다르거나 조건·줄거리로 찾을 때</p>
             </div>
           )}
           <section aria-labelledby="youtube-tips-heading" className="mt-4 border-t border-[#dce3d2] pt-4">
