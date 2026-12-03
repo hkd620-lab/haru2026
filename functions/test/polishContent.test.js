@@ -2768,3 +2768,13 @@ test('여러 문단 에세이는 문단을 보존하고 성찰을 끝에 한 번
  assert.equal(r.text,'공책을 폈다.\n\n빈 쪽이 아직 많다.\n\n여백은 가능성이다.');
  assert.equal(f.calls.filter(c=>c.purpose==='sayuPolishBasic').length,1);
 });
+
+ test('붙여 쓴 업무·숙제·활동 부정은 접두 명사와 구분한다',async()=>{
+  for(const source of ['주간 보고안함','숙제안했음','걷기안함','아직 안보고']){
+   const f=fixture({polishText:'완료했다.'});
+   const r=await f.request({text:`[원문 시작]\n${source}\n[원문 끝]`,format:'report',mode:'BASIC',strength:'STRONG',strengthProfile:'restore-v1',includeAiComment:false});
+   assert.equal(r.text,source,source);
+  }
+  const marks=new vm.Script(ts.transpileModule(fn('dateNegationMarks')+';dateNegationMarks;', {compilerOptions:{target:ts.ScriptTarget.ES2019}}).outputText).runInNewContext({});
+  for(const source of ['보고안함','숙제안했음','걷기안함','안보고','안보는','안보면'])assert.ok(marks(source).exact.has('부정:않'),source);
+ });

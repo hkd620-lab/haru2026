@@ -85,3 +85,11 @@ test('성찰의 형용사·아니다는 정확히 처리하고 모르는 정중 
  for(const [polite,plain]of [['필요합니다.','필요하다.'],['소중합니다.','소중하다.'],['충분합니다.','충분하다.'],['아닙니다.','아니다.'],['큽니다.','크다.']]) assert.equal(reflection(polite),'\n\n'+plain);
  assert.equal(reflection('유익합니다.'),'');
 });
+
+test('전화함 명사형 복원과 주제·목적어 이름의 역할을 대조한다',()=>{
+ assert.equal(isRestorationSafe('엄마가 전화했다.','엄마가 전화함',false),true);
+ assert.equal(isRestorationSafe('영희는 철수를 도와줬다.','영희는 철수를 도와줌',false),true);
+ assert.equal(isRestorationSafe('철수는 영희를 도와줬다.','영희는 철수를 도와줌',false),false);
+ const reflection='희망은 가까이 있다.';
+ assert.equal(essayReflection(JSON.stringify({paragraphs:[{index:1,reflection}]}),0,'좋았습니다.','좋았습니다.'),'');
+});

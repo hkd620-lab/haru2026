@@ -70,6 +70,10 @@ export function isRestorationSafe(result: string, source: string, essay: boolean
   const quotes = (s: string) => s.match(/“[^”]*”|「[^」]*」|『[^』]*』|"[^"\n]*"|'[^'\n]*'/g) ?? [];
   if (JSON.stringify(quotes(result)) !== JSON.stringify(quotes(source))) return false;
   const names = Array.from(new Set(Array.from(`${source}\n${result}`.matchAll(/(?<![가-힣])([가-힣]{2,3}?)(?:이가|가|에게|한테)(?=[ \t]*[^.!?\n]{0,16}(?:청소|설거지|도와|부탁|보내|보냈|보냇|보냄|받|먹|말했|줬|줫|줌|주었|빌려|빌렸|만나|만났|왔|갔|갓|전화|연락))/g), m => m[1])));
+  // Topic/object-only names need two distinct people to avoid treating a
+  // standalone report noun (e.g. 회신은) as a person.
+  const otherNames = Array.from(new Set(Array.from(`${source}\n${result}`.matchAll(/(?<![가-힣])([가-힣]{2,3}?)(?:은|는|을|를)(?=[ \t]*[^.!?\n]{0,16}(?:도와|도왔|부탁|줌|줬|주었|빌려|만나|전화|연락))/g), m => m[1])));
+  if (otherNames.length >= 2) names.push(...otherNames.filter(name => !names.includes(name)));
   const before = actorActions(source, names);
   const after = actorActions(result, names);
   const key = (a: ActorEvidence) => `${a.identity}:${a.role}`;
@@ -80,13 +84,14 @@ export function isRestorationSafe(result: string, source: string, essay: boolean
   // For unlisted predicates, retain the original content letters rather than
   // silently trusting a role-only match (e.g. reading vs tearing a letter).
   const letters = (text: string) => new Set((text.match(/[가-힣]+/g) ?? []).flatMap(word => {
-    const verb = /(?:습니다|니다|어요|아요|음|다|고)$/.test(word);
+    const verb = /(?:습니다|니다|어요|아요|음|다|고)$/.test(word) || (word.charCodeAt(word.length - 1) - 0xAC00) % 28 === 16;
     let core = word.replace(/(?:습니다|니다|어요|아요|음|다|고)$/, '');
     if (verb) {
       core = core.replace(/[았었였엇]$/, '');
       const last = core.charCodeAt(core.length - 1) - 0xAC00;
-      if (last >= 0 && last < 11172 && [19, 20].includes(last % 28)) core = core.slice(0, -1) + String.fromCharCode(0xAC00 + last - last % 28);
+      if (last >= 0 && last < 11172 && [16, 19, 20].includes(last % 28)) core = core.slice(0, -1) + String.fromCharCode(0xAC00 + last - last % 28);
     }
+    core = core.replace(/해$/, '하');
     return [...core.replace(/(?:으로|에서|에게|한테|를|을|는|은|이|가)$/, '')];
   }));
   for (const actor of before.filter(a => !a.actions.length && a.evidence.trim())) {
@@ -121,6 +126,7 @@ export function essayReflection(raw: string, index: number, source: string, base
     if (hasFormalStyle(text)) return '';
   }
   if (hasYoStyle(base) && (hasFormalStyle(text) || hasPlainStyle(text))) return '';
+  if (hasFormalStyle(base) && (hasYoStyle(text) || hasPlainStyle(text))) return '';
   // Creativity is allowed in general reflection, never in new reported facts.
   if (/[0-9“”「」『』"']/.test(text)
     || /나는|내가|나의|저는|제가|그는|그녀|남편|아내|엄마|아빠|어머니|아버지|팀장|동료|친구|[가-힣]{2,4} 씨/.test(text)
